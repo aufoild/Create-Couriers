@@ -1,0 +1,76 @@
+package com.aufoild.createcouriers.content.blocks.mailbox;
+
+import com.aufoild.createcouriers.CPBlockEntityTypes;
+import com.simibubi.create.foundation.block.IBE;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
+
+public class MailboxBlock extends HorizontalDirectionalBlock implements IBE<MailboxBlockEntity>/*, ProperWaterloggedBlock*/ {
+    public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
+
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+
+    public MailboxBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(OPEN, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> pBuilder) {
+        super.createBlockStateDefinition(pBuilder.add(FACING, OPEN));
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        return onBlockEntityUse(level, pos, be -> be.use(player).result());
+    }
+
+    @Override
+    public Class<MailboxBlockEntity> getBlockEntityClass() {
+        return MailboxBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends MailboxBlockEntity> getBlockEntityType() {
+        return CPBlockEntityTypes.PACKAGE_MAILBOX.get();
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType) {
+        return false;
+    }
+
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState pState) {
+        return true;
+    }
+
+    @Override
+    public int getAnalogOutputSignal(BlockState pState, Level pLevel, BlockPos pPos) {
+        return getBlockEntityOptional(pLevel, pPos).map(pbe -> pbe.getComparatorOutput())
+                .orElse(0);
+    }
+
+    @Override
+    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pMovedByPiston) {
+        IBE.onRemove(pState, pLevel, pPos, pNewState);
+    }
+
+    @Override
+    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
+        return CODEC;
+    }
+}

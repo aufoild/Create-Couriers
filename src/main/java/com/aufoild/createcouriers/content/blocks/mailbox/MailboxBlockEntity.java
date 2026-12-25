@@ -1,12 +1,9 @@
-package com.aufoild.createcouriers.content.blocks.homemailbox;
+package com.aufoild.createcouriers.content.blocks.mailbox;
 
-import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
-import com.simibubi.create.content.logistics.box.PackageItem;
-import com.simibubi.create.content.logistics.box.PackageStyles;
+import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
+import com.aufoild.createcouriers.content.network.NodeType;
 import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
-import com.simibubi.create.content.logistics.packager.PackagerItemHandler;
-import com.simibubi.create.foundation.item.ItemHelper;
-import net.createmod.catnip.data.Iterate;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -19,10 +16,14 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
-public class HomePostboxBlockEntity extends PackagePortBlockEntity {
-    public HomePostboxBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+import java.util.List;
+
+public class MailboxBlockEntity extends PackagePortBlockEntity {
+    public MailboxBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
+
+    public CourierLinkedBehaviour link;
 
     private boolean failedLastExport;
 
@@ -37,6 +38,12 @@ public class HomePostboxBlockEntity extends PackagePortBlockEntity {
 
         if (failedLastExport != prevFail)
             sendData();
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        super.addBehaviours(behaviours);
+        behaviours.add(link = new CourierLinkedBehaviour(this, NodeType.MAILBOX)); // TICKER или REGISTRY для других блоков
     }
 
     protected void tryPushingToAdjacentInventories() {
@@ -71,7 +78,7 @@ public class HomePostboxBlockEntity extends PackagePortBlockEntity {
 
     protected IItemHandler getAdjacentInventory(Direction side) {
         BlockEntity blockEntity = level.getBlockEntity(worldPosition.relative(side));
-        if (blockEntity == null || blockEntity instanceof HomePostboxBlockEntity)
+        if (blockEntity == null || blockEntity instanceof MailboxBlockEntity)
             return null;
         return level.getCapability(Capabilities.ItemHandler.BLOCK, blockEntity.getBlockPos(), side.getOpposite());
     }
@@ -79,10 +86,10 @@ public class HomePostboxBlockEntity extends PackagePortBlockEntity {
     @Override
     protected void onOpenChange(boolean open) {
         BlockState state = level.getBlockState(worldPosition);
-        if (!(state.getBlock() instanceof HomePostboxBlock))
+        if (!(state.getBlock() instanceof MailboxBlock))
             return;
 
-        level.setBlockAndUpdate(worldPosition, state.setValue(HomePostboxBlock.OPEN, open));
+        level.setBlockAndUpdate(worldPosition, state.setValue(MailboxBlock.OPEN, open));
         level.playSound(null, worldPosition, open ? SoundEvents.BARREL_OPEN : SoundEvents.BARREL_CLOSE,
                 SoundSource.BLOCKS);
     }

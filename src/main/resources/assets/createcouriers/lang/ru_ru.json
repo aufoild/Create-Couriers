@@ -1,0 +1,8 @@
+{
+  "item.createcouriers.courier_hat": "Курьерская фуражка",
+  "block.createcouriers.courier_ticker": "Курьерский тикер",
+  "block.createcouriers.address_registry": "Адресный реестр",
+  "block.createcouriers.package_mailbox": "Домашний почтовый ящик",
+
+  "itemGroup.createcouriers.base": "Create Couriers"
+}

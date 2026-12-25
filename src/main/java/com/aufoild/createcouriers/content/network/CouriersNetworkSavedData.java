@@ -1,4 +1,4 @@
-package com.aufoild.createcouriers.content.logistics.packagerLink;
+package com.aufoild.createcouriers.content.network;
 
 import com.aufoild.createcouriers.CreateCouriers;
 import net.createmod.catnip.nbt.NBTHelper;
@@ -20,26 +20,27 @@ public class CouriersNetworkSavedData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
+    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider registries) {
         GlobalCouriersManager couriers = CreateCouriers.COURIERS;
-        compoundTag.put("CouriersNetwork", NBTHelper.writeCompoundList(couriers.couriersNetworks.values(), network -> network.write(provider)));
-        return compoundTag;
+        nbt.put("CouriersNetworks",
+                NBTHelper.writeCompoundList(couriers.couriersNetworks.values(), network -> network.write(registries)));
+        return nbt;
     }
 
-    private static CouriersNetworkSavedData load(CompoundTag compoundTag, HolderLookup.Provider provider) {
+    private static CouriersNetworkSavedData load(CompoundTag nbt, HolderLookup.Provider registries) {
         CouriersNetworkSavedData sd = new CouriersNetworkSavedData();
         sd.couriersNetworks = new HashMap<>();
-        NBTHelper.iterateCompoundList(compoundTag.getList("CouriersNetwork", Tag.TAG_COMPOUND), c -> {
-            CouriersNetwork network = CouriersNetwork.read(c, provider);
+        NBTHelper.iterateCompoundList(nbt.getList("CouriersNetworks", Tag.TAG_COMPOUND), c -> {
+            CouriersNetwork network = CouriersNetwork.read(c, registries);
             sd.couriersNetworks.put(network.id, network);
         });
-
         return sd;
     }
 
     public Map<UUID, CouriersNetwork> getCouriersNetworks() {
         return couriersNetworks;
     }
+
     private CouriersNetworkSavedData() {}
 
     public static CouriersNetworkSavedData load(MinecraftServer server) {
@@ -47,5 +48,4 @@ public class CouriersNetworkSavedData extends SavedData {
                 .getDataStorage()
                 .computeIfAbsent(factory(), "create_couriers");
     }
-
 }

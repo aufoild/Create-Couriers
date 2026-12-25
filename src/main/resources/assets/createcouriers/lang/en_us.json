@@ -1,6 +1,8 @@
 {
   "item.createcouriers.courier_hat": "Courier Hat",
   "block.createcouriers.courier_ticker": "Courier Ticker",
-  "block.createcouriers.package_home_postbox": "Home Postbox",
+  "block.createcouriers.address_registry": "Address Registry",
+  "block.createcouriers.package_mailbox": "Home Mailbox",
+
   "itemGroup.createcouriers.base": "Create Couriers"
 }

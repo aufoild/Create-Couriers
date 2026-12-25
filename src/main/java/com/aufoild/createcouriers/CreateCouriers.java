@@ -1,6 +1,6 @@
 package com.aufoild.createcouriers;
 
-import com.aufoild.createcouriers.content.logistics.packagerLink.GlobalCouriersManager;
+import com.aufoild.createcouriers.content.network.GlobalCouriersManager;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.KineticStats;
@@ -28,6 +28,7 @@ public class CreateCouriers {
         CPCreativeTabs.register(modEventBus);
         REGISTRATE.defaultCreativeTab(CPCreativeTabs.BASE_CREATIVE_TAB.getKey());
 
+        CPDataComponents.register(modEventBus);
         CPPartialModels.init();
         CPBlockEntityTypes.register();
         CPBlocks.register();
