@@ -1,5 +1,6 @@
 package com.aufoild.createcouriers.content.network;
 
+import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.outliner.Outliner;
@@ -27,9 +28,10 @@ public class CourierLinkedClientHandler {
             return;
 
         ItemStack mainHandItem = player.getMainHandItem();
-        if (!(mainHandItem.getItem() instanceof CourierLinkedBlockItem)
-                || !CourierLinkedBlockItem.isTuned(mainHandItem))
-            return;
+        if (!(mainHandItem.getItem() instanceof CourierLinkedBlockItem) || !CourierLinkedBlockItem.isTuned(mainHandItem)) {
+            if (!(mainHandItem.getItem() instanceof CourierHatItem) || (CourierHatItem.getNetworkId(mainHandItem) == null))
+                return;
+        }
 
         CompoundTag tag = mainHandItem.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
         if (!tag.hasUUID("NetworkId"))

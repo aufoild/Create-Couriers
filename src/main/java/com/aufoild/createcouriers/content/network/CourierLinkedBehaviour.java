@@ -117,9 +117,6 @@ public class CourierLinkedBehaviour extends BlockEntityBehaviour {
         if (!loadedGlobally) {
             loadedGlobally = true;
             CreateCouriers.COURIERS.linkLoaded(networkId, getGlobalPos(), nodeType);
-            // Call keepAlive regardless of redstone power.
-            // Otherwise, when no redstone power is present
-            // keepAlive won't be called until next lazy tick.
             keepAlive(this);
         }
 
