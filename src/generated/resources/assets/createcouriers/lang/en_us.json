@@ -2,6 +2,13 @@
   "block.createcouriers.address_registry": "Address Registry",
   "block.createcouriers.courier_ticker": "Courier Ticker",
   "block.createcouriers.package_mailbox": "Package Mailbox",
+  "createcouriers.couriers_linked.cleared": "Cleared connection to network",
+  "createcouriers.couriers_linked.connected": "Connected to existing network successfully",
+  "createcouriers.couriers_linked.new_network_started": "New link network started",
+  "createcouriers.couriers_linked.protected": "Couriers Network is Protected",
+  "createcouriers.couriers_linked.tooltip": "Frequency configured",
+  "createcouriers.couriers_linked.tooltip_clear": "Place in crafting grid to reset",
+  "createcouriers.couriers_linked.tuned": "Tuned to this network",
   "item.createcouriers.courier_hat": "Courier Hat",
   "itemGroup.createcouriers.base": "Create Couriers"
 }

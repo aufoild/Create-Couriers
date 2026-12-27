@@ -1,5 +1,7 @@
 package com.aufoild.createcouriers.content.network;
 
+import com.aufoild.createcouriers.CreateCouriers;
+import com.aufoild.createcouriers.foundation.utility.CreateCouriersLang;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
@@ -48,7 +50,7 @@ public class CourierLinkedBlockItem extends BlockItem {
             if (level.isClientSide) {
                 level.playSound(player, player.blockPosition(), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.75f, 1.0f);
             } else {
-                player.displayClientMessage(CreateLang.translateDirect("logistically_linked.cleared"), true);
+                player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.cleared"), true);
                 stack.remove(DataComponents.BLOCK_ENTITY_DATA);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -66,11 +68,11 @@ public class CourierLinkedBlockItem extends BlockItem {
         if (!tag.hasUUID("NetworkId"))
             return;
 
-        CreateLang.translate("logistically_linked.tooltip")
+        CreateCouriersLang.translate("couriers_linked.tooltip")
                 .style(ChatFormatting.GOLD)
                 .addTo(tooltipComponents);
 
-        CreateLang.translate("logistically_linked.tooltip_clear")
+        CreateCouriersLang.translate("couriers_linked.tooltip_clear")
                 .style(ChatFormatting.GRAY)
                 .addTo(tooltipComponents);
     }
@@ -105,8 +107,8 @@ public class CourierLinkedBlockItem extends BlockItem {
         if (level.isClientSide || useOn == InteractionResult.FAIL)
             return useOn;
 
-        player.displayClientMessage(tuned ? CreateLang.translateDirect("logistically_linked.connected")
-                : CreateLang.translateDirect("logistically_linked.new_network_started"), true);
+        player.displayClientMessage(tuned ? CreateCouriersLang.translateDirect("couriers_linked.connected")
+                : CreateCouriersLang.translateDirect("couriers_linked.new_network_started"), true);
         return useOn;
     }
 
@@ -114,7 +116,7 @@ public class CourierLinkedBlockItem extends BlockItem {
         CompoundTag tag = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
         tag.putUUID("NetworkId", frequency);
 
-        player.displayClientMessage(CreateLang.translateDirect("logistically_linked.tuned"), true);
+        player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.tuned"), true);
         BlockEntity.addEntityType(tag, ((IBE<?>) ((BlockItem) stack.getItem()).getBlock()).getBlockEntityType());
         stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
     }

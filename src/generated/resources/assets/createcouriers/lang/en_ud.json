@@ -2,6 +2,13 @@
   "block.createcouriers.address_registry": "ʎɹʇsıbǝᴚ ssǝɹppⱯ",
   "block.createcouriers.courier_ticker": "ɹǝʞɔı⟘ ɹǝıɹnoƆ",
   "block.createcouriers.package_mailbox": "xoqןıɐW ǝbɐʞɔɐԀ",
+  "createcouriers.couriers_linked.cleared": "ʞɹoʍʇǝu oʇ uoıʇɔǝuuoɔ pǝɹɐǝןƆ",
+  "createcouriers.couriers_linked.connected": "ʎןןnɟssǝɔɔns ʞɹoʍʇǝu buıʇsıxǝ oʇ pǝʇɔǝuuoƆ",
+  "createcouriers.couriers_linked.new_network_started": "pǝʇɹɐʇs ʞɹoʍʇǝu ʞuıן ʍǝN",
+  "createcouriers.couriers_linked.protected": "pǝʇɔǝʇoɹԀ sı ʞɹoʍʇǝN sɹǝıɹnoƆ",
+  "createcouriers.couriers_linked.tooltip": "pǝɹnbıɟuoɔ ʎɔuǝnbǝɹℲ",
+  "createcouriers.couriers_linked.tooltip_clear": "ʇǝsǝɹ oʇ pıɹb buıʇɟɐɹɔ uı ǝɔɐןԀ",
+  "createcouriers.couriers_linked.tuned": "ʞɹoʍʇǝu sıɥʇ oʇ pǝun⟘",
   "item.createcouriers.courier_hat": "ʇɐH ɹǝıɹnoƆ",
   "itemGroup.createcouriers.base": "sɹǝıɹnoƆ ǝʇɐǝɹƆ"
 }

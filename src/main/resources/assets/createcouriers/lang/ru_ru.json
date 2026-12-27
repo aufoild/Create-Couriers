@@ -2,5 +2,13 @@
   "item.createcouriers.courier_hat": "Курьерская фуражка",
   "block.createcouriers.courier_ticker": "Курьерский тикер",
   "block.createcouriers.address_registry": "Адресный реестр",
-  "block.createcouriers.package_mailbox": "Домашний почтовый ящик"
+  "block.createcouriers.package_mailbox": "Домашний почтовый ящик",
+
+  "createcouriers.couriers_linked.tuned": "Подключено к данной сети",
+  "createcouriers.couriers_linked.new_network_started": "Запущена новая сеть передатчика",
+  "createcouriers.couriers_linked.connected": "Успешно подключено к существующей сети",
+  "createcouriers.couriers_linked.cleared": "Связь с курьерской сетью сброшена",
+  "createcouriers.couriers_linked.tooltip": "Настроена частота",
+  "createcouriers.couriers_linked.tooltip_clear": "Поместите в сетку создания для сброса",
+  "createcouriers.couriers_linked.protected": "Курьерская сеть защищена"
 }

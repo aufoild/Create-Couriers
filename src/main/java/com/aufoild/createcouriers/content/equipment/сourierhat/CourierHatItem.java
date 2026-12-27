@@ -4,6 +4,7 @@ import com.aufoild.createcouriers.CreateCouriers;
 import com.aufoild.createcouriers.content.network.CourierHatEntry;
 import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
 import com.aufoild.createcouriers.content.network.CouriersNetwork;
+import com.aufoild.createcouriers.foundation.utility.CreateCouriersLang;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -102,7 +104,7 @@ public class CourierHatItem extends Item implements Equipable {
                 CreateCouriers.COURIERS.markDirty();
             }
 
-            player.displayClientMessage(CreateLang.translateDirect("logistically_linked.tuned"), true);
+            player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.tuned"), true);
             return InteractionResult.SUCCESS;
         }
 
@@ -149,7 +151,7 @@ public class CourierHatItem extends Item implements Equipable {
             if (!level.isClientSide) {
                 unregisterHat(stack);
                 clearBindingData(stack);
-                player.displayClientMessage(CreateLang.translateDirect("logistically_linked.cleared"), true);
+                player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.cleared"), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
@@ -157,21 +159,47 @@ public class CourierHatItem extends Item implements Equipable {
         return swapWithEquipmentSlot(this, level, player, hand);
     }
 
-    @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (target instanceof Mob mob && mob.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-            if (!player.level().isClientSide()) {
-                ItemStack hatCopy = stack.copyWithCount(1);
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND)
+            return;
+
+        Player player = event.getEntity();
+        if (!(event.getTarget() instanceof Mob mob))
+            return;
+
+        Level level = event.getLevel();
+        ItemStack heldStack = player.getMainHandItem();
+        ItemStack headStack = mob.getItemBySlot(EquipmentSlot.HEAD);
+
+        if (heldStack.getItem() instanceof CourierHatItem && headStack.isEmpty()) {
+            if (!level.isClientSide()) {
+                ItemStack hatCopy = heldStack.copyWithCount(1);
                 mob.setItemSlot(EquipmentSlot.HEAD, hatCopy);
                 mob.setDropChance(EquipmentSlot.HEAD, 1.0f);
                 mob.setPersistenceRequired();
+
                 if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
+                    heldStack.shrink(1);
                 }
+//                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
             }
-            return InteractionResult.sidedSuccess(player.level().isClientSide());
+
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
+            return;
         }
-        return super.interactLivingEntity(stack, player, target, hand);
+
+        if (heldStack.isEmpty() && headStack.getItem() instanceof CourierHatItem) {
+            if (!level.isClientSide()) {
+                mob.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                mob.setDropChance(EquipmentSlot.HEAD, 0.085f);
+                player.setItemInHand(InteractionHand.MAIN_HAND, headStack);
+//                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 0.9f);
+            }
+
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
+        }
     }
 
     public static void unregisterHat(ItemStack stack) {
@@ -199,14 +227,6 @@ public class CourierHatItem extends Item implements Equipable {
         }
     }
 
-//    @Override
-//    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
-//        if (!itemEntity.level().isClientSide()) {
-//            unregisterHat(itemEntity.getItem());
-//        }
-//        super.onDestroyed(itemEntity, damageSource);
-//    }
-
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext tooltipContext,
                                 @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
@@ -215,11 +235,11 @@ public class CourierHatItem extends Item implements Equipable {
         if (getNetworkId(stack) == null)
             return;
 
-        CreateLang.translate("logistically_linked.tooltip")
+        CreateCouriersLang.translate("couriers_linked.tooltip")
                 .style(ChatFormatting.GOLD)
                 .addTo(tooltipComponents);
 
-        CreateLang.translate("logistically_linked.tooltip_clear")
+        CreateCouriersLang.translate("couriers_linked.tooltip_clear")
                 .style(ChatFormatting.GRAY)
                 .addTo(tooltipComponents);
     }
@@ -288,6 +308,8 @@ public class CourierHatItem extends Item implements Equipable {
                     CourierHatEntry entry = network.hats.get(hatId);
                     entry.wearerUuid = null;
                     CreateCouriers.COURIERS.markDirty();
+                } else {
+                    clearBindingData(from);
                 }
             }
         }

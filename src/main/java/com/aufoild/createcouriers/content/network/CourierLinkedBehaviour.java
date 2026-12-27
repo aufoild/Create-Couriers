@@ -28,7 +28,7 @@ public class CourierLinkedBehaviour extends BlockEntityBehaviour {
     public static final BehaviourType<CourierLinkedBehaviour> TYPE = new BehaviourType<>();
 
     public static final AtomicInteger LINK_ID_GENERATOR = new AtomicInteger();
-    public int linkId; // Runtime context, not saved to disk
+    public int linkId;
 
     private final NodeType nodeType;
     public UUID networkId;

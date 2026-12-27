@@ -1,3 +1,11 @@
 {
-  "itemGroup.createcouriers.base": "Create Couriers"
+  "itemGroup.createcouriers.base": "Create Couriers",
+
+  "createcouriers.couriers_linked.tuned": "Tuned to this network",
+  "createcouriers.couriers_linked.new_network_started": "New link network started",
+  "createcouriers.couriers_linked.connected": "Connected to existing network successfully",
+  "createcouriers.couriers_linked.cleared": "Cleared connection to network",
+  "createcouriers.couriers_linked.tooltip": "Frequency configured",
+  "createcouriers.couriers_linked.tooltip_clear": "Place in crafting grid to reset",
+  "createcouriers.couriers_linked.protected": "Couriers Network is Protected"
 }
