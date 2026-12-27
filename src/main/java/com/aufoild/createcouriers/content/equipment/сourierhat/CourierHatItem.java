@@ -1,10 +1,9 @@
-package com.aufoild.createcouriers.content.items.сourierhat;
+package com.aufoild.createcouriers.content.equipment.сourierhat;
 
 import com.aufoild.createcouriers.CreateCouriers;
 import com.aufoild.createcouriers.content.network.CourierHatEntry;
 import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
 import com.aufoild.createcouriers.content.network.CouriersNetwork;
-import com.aufoild.createcouriers.content.network.HatStatus;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.ChatFormatting;
@@ -53,6 +52,10 @@ public class CourierHatItem extends Item implements Equipable {
 
     @Override
     public boolean isFoil(ItemStack stack) {
+        return isConnected(stack);
+    }
+
+    public boolean isConnected(ItemStack stack) {
         return getNetworkId(stack) != null;
     }
 
@@ -67,22 +70,6 @@ public class CourierHatItem extends Item implements Equipable {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         return tag.hasUUID("HatId") ? tag.getUUID("HatId") : null;
     }
-//
-//    public static boolean isBound(ItemStack stack, Level level) {
-//        UUID netId = getNetworkId(stack);
-//        if (netId == null)
-//            return false;
-//
-//        if (!level.isClientSide()) {
-//            if (!CreateCouriers.COURIERS.couriersNetworks.containsKey(netId)) {
-//                clearBindingData(stack);
-//                return false;
-//            }
-//            return true;
-//        }
-//
-//        return true;
-//    }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -149,9 +136,6 @@ public class CourierHatItem extends Item implements Equipable {
         existing.wearerUuid = wearer.getUUID();
         existing.wearerTypeId = BuiltInRegistries.ENTITY_TYPE.getKey(wearer.getType()).toString();
         existing.lastKnownPos = GlobalPos.of(wearer.level().dimension(), wearer.blockPosition());
-        if (existing.currentTaskId == null) {
-            existing.status = HatStatus.WAITING;
-        }
 
         CreateCouriers.COURIERS.markDirty();
         return existing;
@@ -159,6 +143,17 @@ public class CourierHatItem extends Item implements Equipable {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+
+        if (player.isShiftKeyDown() && getNetworkId(stack) != null) {
+            if (!level.isClientSide) {
+                unregisterHat(stack);
+                clearBindingData(stack);
+                player.displayClientMessage(CreateLang.translateDirect("logistically_linked.cleared"), true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+
         return swapWithEquipmentSlot(this, level, player, hand);
     }
 
@@ -188,8 +183,8 @@ public class CourierHatItem extends Item implements Equipable {
         CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
         if (network != null) {
             network.hats.remove(hatId);
-            network.activeDeliveries.values().removeIf(task -> hatId.equals(task.hatId));
             CreateCouriers.COURIERS.markDirty();
+            CreateCouriers.LOGGER.info("Courier hat {} removed from network {}", hatId, netId);
         }
     }
 
@@ -204,13 +199,13 @@ public class CourierHatItem extends Item implements Equipable {
         }
     }
 
-    @Override
-    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
-        if (!itemEntity.level().isClientSide()) {
-            unregisterHat(itemEntity.getItem());
-        }
-        super.onDestroyed(itemEntity, damageSource);
-    }
+//    @Override
+//    public void onDestroyed(ItemEntity itemEntity, DamageSource damageSource) {
+//        if (!itemEntity.level().isClientSide()) {
+//            unregisterHat(itemEntity.getItem());
+//        }
+//        super.onDestroyed(itemEntity, damageSource);
+//    }
 
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext tooltipContext,
@@ -276,7 +271,9 @@ public class CourierHatItem extends Item implements Equipable {
     }
 
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
-        if (event.getSlot() != EquipmentSlot.HEAD || event.getEntity().level().isClientSide())
+        if (event.getEntity().level().isClientSide())
+            return;
+        if (event.getSlot() != EquipmentSlot.HEAD)
             return;
 
         LivingEntity entity = event.getEntity();
@@ -290,7 +287,6 @@ public class CourierHatItem extends Item implements Equipable {
                 if (network != null && network.hats.containsKey(hatId)) {
                     CourierHatEntry entry = network.hats.get(hatId);
                     entry.wearerUuid = null;
-                    entry.status = HatStatus.IDLE;
                     CreateCouriers.COURIERS.markDirty();
                 }
             }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createcouriers:block/address_registry"
+    }
+  }
+}

@@ -1,7 +1,5 @@
 package com.aufoild.createcouriers.content.blocks.courierticker;
 
-import com.aufoild.createcouriers.CPBlockEntityTypes;
-import com.aufoild.createcouriers.content.blocks.addressregistry.AddressRegistryBlockEntity;
 import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
 import com.aufoild.createcouriers.content.network.NodeType;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;

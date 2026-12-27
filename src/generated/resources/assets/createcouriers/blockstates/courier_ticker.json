@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createcouriers:block/courier_ticker"
+    }
+  }
+}

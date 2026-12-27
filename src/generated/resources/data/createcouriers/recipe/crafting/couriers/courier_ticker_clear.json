@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createcouriers:courier_ticker"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcouriers:courier_ticker"
+  }
+}

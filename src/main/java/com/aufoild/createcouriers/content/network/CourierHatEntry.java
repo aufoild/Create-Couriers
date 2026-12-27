@@ -1,6 +1,6 @@
 package com.aufoild.createcouriers.content.network;
 
-import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
+import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -25,7 +25,6 @@ import java.util.UUID;
 
 public class CourierHatEntry {
     public UUID hatId;
-    public HatStatus status = HatStatus.IDLE;
 
     @Nullable public UUID wearerUuid;
     public String wearerTypeId = "";
@@ -38,23 +37,6 @@ public class CourierHatEntry {
     }
 
     public void onNetworkRemoved(MinecraftServer server, CouriersNetwork network) {
-//        this.status = HatStatus.IDLE;
-//        this.currentTaskId = null;
-//
-//        if (wearerUuid != null && lastKnownPos != null) {
-//            ServerLevel level = server.getLevel(lastKnownPos.dimension());
-//            if (level != null) {
-//                Entity entity = level.getEntity(wearerUuid);
-//                if (entity instanceof LivingEntity living) {
-//                    ItemStack headStack = living.getItemBySlot(EquipmentSlot.HEAD);
-//                    if (headStack.getItem() instanceof CourierHatItem) {
-//                        CourierHatItem.clearBindingData(headStack);
-//                    }
-//                }
-//            }
-//        }
-
-        this.status = HatStatus.IDLE;
         this.currentTaskId = null;
 
         if (wearerUuid != null) {
@@ -79,7 +61,6 @@ public class CourierHatEntry {
     public CompoundTag write() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("HatId", hatId);
-        NBTHelper.writeEnum(tag, "Status", status);
         if (wearerUuid != null) tag.putUUID("WearerUuid", wearerUuid);
         if (customNameJson != null) tag.putString("WearerName", customNameJson);
         tag.putString("WearerType", wearerTypeId);
@@ -94,7 +75,6 @@ public class CourierHatEntry {
 
     public static CourierHatEntry read(CompoundTag tag) {
         CourierHatEntry entry = new CourierHatEntry(tag.getUUID("HatId"));
-        entry.status = NBTHelper.readEnum(tag, "Status", HatStatus.class);
 
         if (tag.contains("WearerUuid")) entry.wearerUuid = tag.getUUID("WearerUuid");
 

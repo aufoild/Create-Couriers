@@ -1,7 +1,7 @@
 package com.aufoild.createcouriers.content.network;
 
 import com.aufoild.createcouriers.CreateCouriers;
-import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
+import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;

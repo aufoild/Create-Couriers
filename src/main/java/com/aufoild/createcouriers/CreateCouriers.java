@@ -1,12 +1,14 @@
 package com.aufoild.createcouriers;
 
 import com.aufoild.createcouriers.content.network.GlobalCouriersManager;
+import com.aufoild.createcouriers.infrastructure.data.CreateCouriersDatagen;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.EventPriority;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -33,6 +35,9 @@ public class CreateCouriers {
         CPBlockEntityTypes.register();
         CPBlocks.register();
         CPItems.register();
+
+        modEventBus.addListener(EventPriority.HIGHEST, CreateCouriersDatagen::gatherDataHighPriority);
+        modEventBus.addListener(EventPriority.LOWEST, CreateCouriersDatagen::gatherData);
     }
 
     static {
@@ -40,7 +45,7 @@ public class CreateCouriers {
                 .andThen(TooltipModifier.mapNull(KineticStats.create(item))));
     }
 
-    public static ResourceLocation resource(String path) {
+    public static ResourceLocation asResource(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
     }
 }

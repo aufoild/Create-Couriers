@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createcouriers:address_registry"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcouriers:address_registry"
+  }
+}

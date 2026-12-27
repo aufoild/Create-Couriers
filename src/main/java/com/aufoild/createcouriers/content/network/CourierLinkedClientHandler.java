@@ -1,6 +1,6 @@
 package com.aufoild.createcouriers.content.network;
 
-import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
+import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.outliner.Outliner;

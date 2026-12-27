@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createcouriers:package_mailbox"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcouriers:package_mailbox"
+  }
+}

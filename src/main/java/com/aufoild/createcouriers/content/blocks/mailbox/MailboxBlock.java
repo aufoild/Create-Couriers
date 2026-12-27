@@ -1,7 +1,7 @@
 package com.aufoild.createcouriers.content.blocks.mailbox;
 
 import com.aufoild.createcouriers.CPBlockEntityTypes;
-import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
+import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import com.aufoild.createcouriers.content.network.CourierLinkedBlockItem;
 import com.simibubi.create.foundation.block.IBE;
 

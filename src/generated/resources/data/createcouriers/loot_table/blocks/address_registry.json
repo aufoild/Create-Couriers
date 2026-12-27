@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "createcouriers:package_home_postbox"
+          "name": "createcouriers:address_registry"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "createcouriers:blocks/package_home_postbox"
+  "random_sequence": "createcouriers:blocks/address_registry"
 }

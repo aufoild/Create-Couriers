@@ -1,17 +1,7 @@
-package com.aufoild.createcouriers.content.events;
+package com.aufoild.createcouriers.foundation.events;
 
 import com.aufoild.createcouriers.CreateCouriers;
-import com.aufoild.createcouriers.content.items.сourierhat.CourierHatItem;
-import com.aufoild.createcouriers.content.network.CourierHatEntry;
-import com.aufoild.createcouriers.content.network.CouriersNetwork;
-import com.aufoild.createcouriers.content.network.HatStatus;
-import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemStack;
+import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,8 +10,6 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-
-import java.util.UUID;
 
 @EventBusSubscriber
 public class CommonEvents {
