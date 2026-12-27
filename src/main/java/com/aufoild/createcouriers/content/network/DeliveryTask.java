@@ -1,4 +1,4 @@
-package com.aufoild.createcouriers.content.network;
+package com.aufoild.createcouriers.content.network.delivery;
 
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.core.GlobalPos;

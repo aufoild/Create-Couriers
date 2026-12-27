@@ -1,4 +1,4 @@
-package com.aufoild.createcouriers.content.network;
+package com.aufoild.createcouriers.content.network.delivery;
 
 public enum DeliveryState {
     WAITING,
