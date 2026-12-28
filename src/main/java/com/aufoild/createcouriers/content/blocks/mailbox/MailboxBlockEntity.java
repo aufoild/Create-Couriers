@@ -52,7 +52,6 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
     @Override
     public void filterChanged() {
         super.filterChanged();
-        CreateCouriers.LOGGER.info("Changed");
         syncAddressToNetwork();
     }
 

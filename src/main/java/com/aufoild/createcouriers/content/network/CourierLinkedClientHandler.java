@@ -17,6 +17,8 @@ import java.util.UUID;
 
 import org.apache.commons.lang3.tuple.Pair;
 
+import javax.annotation.Nullable;
+
 public class CourierLinkedClientHandler {
     private static UUID previouslyHeldFrequency;
 
@@ -28,16 +30,13 @@ public class CourierLinkedClientHandler {
             return;
 
         ItemStack mainHandItem = player.getMainHandItem();
-        if (!(mainHandItem.getItem() instanceof CourierLinkedBlockItem) || !CourierLinkedBlockItem.isTuned(mainHandItem)) {
-            if (!(mainHandItem.getItem() instanceof CourierHatItem) || (CourierHatItem.getNetworkId(mainHandItem) == null))
-                return;
+        UUID uuid = getNetworkIdFromStack(mainHandItem);
+        if (uuid == null) {
+            uuid = getNetworkIdFromStack(mainHandItem);
         }
-
-        CompoundTag tag = mainHandItem.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
-        if (!tag.hasUUID("NetworkId"))
+        if (uuid == null)
             return;
 
-        UUID uuid = tag.getUUID("NetworkId");
         previouslyHeldFrequency = uuid;
 
         for (CourierLinkedBehaviour behaviour : CourierLinkedBehaviour.getAllPresent(uuid, false, true)) {
@@ -61,5 +60,23 @@ public class CourierLinkedClientHandler {
             }
 
         }
+    }
+
+
+    @Nullable
+    private static UUID getNetworkIdFromStack(ItemStack stack) {
+        if (stack.isEmpty())
+            return null;
+
+        if (stack.getItem() instanceof CourierHatItem) {
+            return CourierHatItem.getNetworkId(stack);
+        }
+
+        if (stack.getItem() instanceof CourierLinkedBlockItem && CourierLinkedBlockItem.isTuned(stack)) {
+            CompoundTag tag = stack.getOrDefault(DataComponents.BLOCK_ENTITY_DATA, CustomData.EMPTY).copyTag();
+            return tag.hasUUID("NetworkId") ? tag.getUUID("NetworkId") : null;
+        }
+
+        return null;
     }
 }

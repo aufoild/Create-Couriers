@@ -455,14 +455,14 @@ public class CourierDeliveryGoal extends Goal {
     }
 
     protected void completeTask(MinecraftServer server, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
-        network.activeDeliveries.remove(task.id);
         entry.currentTaskId = null;
+        network.activeDeliveries.remove(task.id);
         CreateCouriers.COURIERS.markDirty();
 //        network.onCourierBecameAvailable(server, entry);
     }
     protected void cancelTask(CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
-        network.activeDeliveries.remove(task.id);
         entry.currentTaskId = null;
+        network.activeDeliveries.remove(task.id);
         CreateCouriers.COURIERS.markDirty();
     }
 

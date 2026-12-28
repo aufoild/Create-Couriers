@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -59,6 +60,10 @@ public class CommonEvents {
     public static void onEnderTeleport(EntityTeleportEvent.EnderEntity event) {
         CourierHatItem.onEnderTeleport(event);
     }
+
+//    @SubscribeEvent public static void onLivingDeath(LivingDeathEvent event) {
+//        CourierHatItem.onLivingDeath(event);
+//    }
 
 //    @SubscribeEvent
 //    public static void onMobGriefing(EntityMobGriefingEvent event) {

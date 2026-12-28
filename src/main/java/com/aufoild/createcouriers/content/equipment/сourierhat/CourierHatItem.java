@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -369,6 +371,30 @@ public class CourierHatItem extends Item implements Equipable {
             }
         }
     }
+//
+//    public static void onLivingDeath(LivingDeathEvent event) {
+//        LivingEntity entity = event.getEntity();
+//        if (entity.level().isClientSide() || entity instanceof Player)
+//            return;
+//
+//        ItemStack head = entity.getItemBySlot(EquipmentSlot.HEAD);
+//        if (head.getItem() instanceof CourierHatItem) {
+//            UUID netId = getNetworkId(head);
+//            UUID hatId = getHatId(head);
+//            if (netId != null && hatId != null) {
+//                CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
+//                if (network != null && network.hats.containsKey(hatId)) {
+//                    CourierHatEntry entry = network.hats.get(hatId);
+//                    if (event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD) || event.getSource().is(DamageTypes.LAVA)) {
+//                        entry.onNetworkRemoved(entity.getServer(), network);
+//                    } else {
+//                        entry.wearerUuid = null;
+//                    }
+//                    CreateCouriers.COURIERS.markDirty();
+//                }
+//            }
+//        }
+//    }
 //
 //    public static void onMobGriefing(EntityMobGriefingEvent event) {
 //        if (event.getEntity() instanceof LivingEntity living) {
