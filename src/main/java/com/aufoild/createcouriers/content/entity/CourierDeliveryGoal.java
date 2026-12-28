@@ -22,6 +22,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -38,8 +40,9 @@ import java.util.List;
 import java.util.UUID;
 
 public class CourierDeliveryGoal extends Goal {
-    private final PathfinderMob mob;
-    private int pathRecalcCooldown = 0;
+    protected final PathfinderMob mob;
+    protected int lostPackageTicks = 0;
+    protected int pathRecalcCooldown = 0;
 
     public CourierDeliveryGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -108,7 +111,7 @@ public class CourierDeliveryGoal extends Goal {
         }
     }
 
-    private void tickWaiting(ServerLevel level, CouriersNetwork network) {
+    protected void tickWaiting(ServerLevel level, CouriersNetwork network) {
         GlobalPos nearestTicker = null;
         double bestDist = Double.MAX_VALUE;
 
@@ -129,7 +132,7 @@ public class CourierDeliveryGoal extends Goal {
         }
     }
 
-    private void tickPickingUp(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void tickPickingUp(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         if (task.droppedPos != null && task.specificPackageId != null) {
             handlePickingUpDroppedPackage(level, network, entry, task);
             return;
@@ -208,7 +211,7 @@ public class CourierDeliveryGoal extends Goal {
         cancelTask(network, entry, task);
     }
 
-    private void tickDelivering(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void tickDelivering(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         ItemStack heldBox = mob.getMainHandItem();
 
         if (heldBox.isEmpty() || !PackageItem.isPackage(heldBox)) {
@@ -312,7 +315,7 @@ public class CourierDeliveryGoal extends Goal {
         }
     }
 
-    private void tickReturning(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void tickReturning(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         ItemStack heldBox = mob.getMainHandItem();
         if (heldBox.isEmpty() || !PackageItem.isPackage(heldBox)) {
             cancelTask(network, entry, task);
@@ -365,9 +368,7 @@ public class CourierDeliveryGoal extends Goal {
         }
     }
 
-    private int lostPackageTicks = 0;
-
-    private void handlePickingUpDroppedPackage(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void handlePickingUpDroppedPackage(ServerLevel level, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         if (!task.droppedPos.dimension().equals(level.dimension()))
             return;
 
@@ -418,7 +419,7 @@ public class CourierDeliveryGoal extends Goal {
         level.playSound(null, mob.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.7f, 1.0f);
     }
 
-    private void moveTo(Vec3 targetPos, double speedModifier) {
+    protected void moveTo(Vec3 targetPos, double speedModifier) {
         if (--pathRecalcCooldown > 0)
             return;
         pathRecalcCooldown = 10;
@@ -453,25 +454,32 @@ public class CourierDeliveryGoal extends Goal {
         mob.getNavigation().moveTo(stepTarget.x, stepTarget.y, stepTarget.z, speedModifier);
     }
 
-
-
-    private void completeTask(MinecraftServer server, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void completeTask(MinecraftServer server, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         network.activeDeliveries.remove(task.id);
         entry.currentTaskId = null;
         CreateCouriers.COURIERS.markDirty();
 //        network.onCourierBecameAvailable(server, entry);
     }
-    private void cancelTask(CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
+    protected void cancelTask(CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         network.activeDeliveries.remove(task.id);
         entry.currentTaskId = null;
         CreateCouriers.COURIERS.markDirty();
     }
 
-    private void dropHeldPackage() {
+    protected void dropHeldPackage() {
         ItemStack held = mob.getMainHandItem();
         if (!held.isEmpty() && PackageItem.isPackage(held)) {
             mob.spawnAtLocation(held.copy());
             mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         }
+    }
+
+    public static CourierDeliveryGoal createFor(PathfinderMob mob) {
+        if (mob instanceof Creeper creeper) {
+            return new CreeperCourierGoal(creeper);
+        } else if (mob instanceof Villager villager) {
+            return new VillagerCourierGoal(villager);
+        }
+        return new CourierDeliveryGoal(mob);
     }
 }

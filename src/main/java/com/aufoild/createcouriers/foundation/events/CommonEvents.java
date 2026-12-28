@@ -60,8 +60,8 @@ public class CommonEvents {
         CourierHatItem.onEnderTeleport(event);
     }
 
-    @SubscribeEvent
-    public static void onMobGriefing(EntityMobGriefingEvent event) {
-        CourierHatItem.onMobGriefing(event);
-    }
+//    @SubscribeEvent
+//    public static void onMobGriefing(EntityMobGriefingEvent event) {
+//        CourierHatItem.onMobGriefing(event);
+//    }
 }

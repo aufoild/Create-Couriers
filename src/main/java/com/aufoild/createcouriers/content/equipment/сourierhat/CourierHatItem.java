@@ -145,7 +145,7 @@ public class CourierHatItem extends Item implements Equipable {
             boolean hasGoal = mob.goalSelector.getAvailableGoals().stream()
                     .anyMatch(wrapped -> wrapped.getGoal() instanceof CourierDeliveryGoal);
             if (!hasGoal) {
-                mob.goalSelector.addGoal(0, new CourierDeliveryGoal(mob));
+                mob.goalSelector.addGoal(0, CourierDeliveryGoal.createFor(mob));
             }
         }
 
@@ -369,13 +369,13 @@ public class CourierHatItem extends Item implements Equipable {
             }
         }
     }
-
-    public static void onMobGriefing(EntityMobGriefingEvent event) {
-        if (event.getEntity() instanceof LivingEntity living) {
-            ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
-            if (head.getItem() instanceof CourierHatItem && getNetworkId(head) != null) {
-                event.setCanGrief(false);
-            }
-        }
-    }
+//
+//    public static void onMobGriefing(EntityMobGriefingEvent event) {
+//        if (event.getEntity() instanceof LivingEntity living) {
+//            ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
+//            if (head.getItem() instanceof CourierHatItem && getNetworkId(head) != null) {
+//                event.setCanGrief(false);
+//            }
+//        }
+//    }
 }

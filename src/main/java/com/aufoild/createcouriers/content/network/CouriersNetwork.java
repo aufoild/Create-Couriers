@@ -30,7 +30,6 @@ public class CouriersNetwork {
     public UUID owner;
     public boolean locked;
 
-//    public Set<GlobalPos> mailboxes;
     public Map<GlobalPos, String> mailboxes = new HashMap<>();
     public Set<GlobalPos> tickers;
     public Set<GlobalPos> addressRegistries;
@@ -229,8 +228,7 @@ public class CouriersNetwork {
         for (int i = 0; i < mailbox.getItemHandler().getSlots(); i++) {
             ItemStack stack = mailbox.getItemHandler().getStackInSlot(i);
             if (!stack.isEmpty() && PackageItem.isPackage(stack)) {
-                String addr = PackageItem.getAddress(stack);
-                if (targetAddress.equals(addr)) {
+                if (PackageItem.matchAddress(stack, targetAddress)) {
                     packagesInBox++;
                 }
             }
@@ -244,11 +242,14 @@ public class CouriersNetwork {
                 .filter(t -> t.specificPackageId == null)
                 .filter(t -> t.sourceMailbox.equals(sourcePos))
                 .filter(t -> t.targetAddress.equals(targetAddress))
+                .filter(t -> {
+                    CourierHatEntry entry = hats.get(t.hatId);
+                    return entry != null && entry.wearerUuid != null && t.id.equals(entry.currentTaskId);
+                })
                 .count();
 
         return packagesInBox > alreadyClaimed;
     }
-
 
     public void tryScheduleDeliveryFrom(Level level, GlobalPos sourcePos, String targetAddress) {
         MinecraftServer server = level.getServer();
@@ -289,7 +290,6 @@ public class CouriersNetwork {
 
         activeDeliveries.put(task.id, task);
         bestCourier.currentTaskId = task.id;
-        CreateCouriers.LOGGER.info("Delivery started");
         CreateCouriers.COURIERS.markDirty();
     }
 }
