@@ -256,6 +256,30 @@ public class CouriersNetwork {
         if (server == null)
             return;
 
+        Iterator<Map.Entry<UUID, CourierHatEntry>> it = hats.entrySet().iterator();
+        while (it.hasNext()) {
+            CourierHatEntry entry = it.next().getValue();
+            if (entry.wearerUuid == null)
+                continue;
+
+            Entity entity = findEntityByUuid(server, entry.wearerUuid);
+            if (entity == null) {
+                if (entry.wearerTypeId == null || "minecraft:player".equals(entry.wearerTypeId))
+                    continue;
+
+                if (entry.lastKnownPos != null) {
+                    ServerLevel lvl = server.getLevel(entry.lastKnownPos.dimension());
+                    if (lvl != null && lvl.isLoaded(entry.lastKnownPos.pos())) {
+                        if (entry.currentTaskId != null) {
+                            activeDeliveries.remove(entry.currentTaskId);
+                        }
+                        it.remove();
+                        CreateCouriers.COURIERS.markDirty();
+                    }
+                }
+            }
+        }
+
         if (!hasUnclaimedPackage(server, sourcePos, targetAddress))
             return;
 

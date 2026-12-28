@@ -32,6 +32,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
@@ -179,7 +180,7 @@ public class CourierHatItem extends Item implements Equipable {
         if (!(event.getTarget() instanceof Mob mob))
             return;
 
-        if (mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))
+        if (mob.getType().is(Tags.EntityTypes.BOSSES))
             return;
 
         Level level = event.getLevel();
