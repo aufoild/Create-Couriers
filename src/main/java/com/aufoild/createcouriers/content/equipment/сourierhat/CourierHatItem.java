@@ -95,19 +95,9 @@ public class CourierHatItem extends Item implements Equipable {
             if (!link.mayInteractMessage(player))
                 return InteractionResult.SUCCESS;
 
-            unregisterHat(stack);
-
-            UUID newHatId = UUID.randomUUID();
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             tag.putUUID("NetworkId", link.networkId);
-            tag.putUUID("HatId", newHatId);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-
-            CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(link.networkId);
-            if (network != null) {
-                network.hats.put(newHatId, new CourierHatEntry(newHatId));
-                CreateCouriers.COURIERS.markDirty();
-            }
 
             player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.tuned"), true);
             return InteractionResult.SUCCESS;
@@ -128,21 +118,19 @@ public class CourierHatItem extends Item implements Equipable {
         }
 
         UUID hatId = getHatId(stack);
-        CourierHatEntry existing = (hatId != null) ? network.hats.get(hatId) : null;
+        CourierHatEntry entry = (hatId != null) ? network.hats.get(hatId) : null;
 
-        if (existing == null || (existing.wearerUuid != null && !existing.wearerUuid.equals(wearer.getUUID()))) {
+        if (entry == null || !wearer.getUUID().equals(entry.wearerUuid)) {
             UUID newHatId = UUID.randomUUID();
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             tag.putUUID("HatId", newHatId);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            existing = new CourierHatEntry(newHatId);
-            network.hats.put(newHatId, existing);
+            entry = new CourierHatEntry(newHatId, wearer.getUUID());
+            network.hats.put(newHatId, entry);
         }
 
-        existing.wearerUuid = wearer.getUUID();
-        existing.wearerTypeId = BuiltInRegistries.ENTITY_TYPE.getKey(wearer.getType()).toString();
-        existing.lastKnownPos = GlobalPos.of(wearer.level().dimension(), wearer.blockPosition());
+        entry.lastKnownPos = GlobalPos.of(wearer.level().dimension(), wearer.blockPosition());
 
         if (wearer instanceof PathfinderMob mob) {
             boolean hasGoal = mob.goalSelector.getAvailableGoals().stream()
@@ -153,8 +141,35 @@ public class CourierHatItem extends Item implements Equipable {
         }
 
         CreateCouriers.COURIERS.markDirty();
-        return existing;
+        return entry;
     }
+
+    public static void disconnectFromNetwork(ItemStack stack) {
+        UUID netId = getNetworkId(stack);
+        UUID hatId = getHatId(stack);
+
+        if (netId != null && hatId != null) {
+            CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
+            if (network != null) {
+                CourierHatEntry removed = network.hats.remove(hatId);
+                if (removed != null && removed.currentTaskId != null) {
+                    network.activeDeliveries.remove(removed.currentTaskId);
+                }
+                CreateCouriers.COURIERS.markDirty();
+            }
+        }
+
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (tag.contains("HatId")) {
+            tag.remove("HatId");
+            if (tag.isEmpty()) {
+                stack.remove(DataComponents.CUSTOM_DATA);
+            } else {
+                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            }
+        }
+    }
+
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -162,7 +177,6 @@ public class CourierHatItem extends Item implements Equipable {
 
         if (player.isShiftKeyDown() && getNetworkId(stack) != null) {
             if (!level.isClientSide) {
-                unregisterHat(stack);
                 clearBindingData(stack);
                 player.displayClientMessage(CreateCouriersLang.translateDirect("couriers_linked.cleared"), true);
             }
@@ -215,22 +229,6 @@ public class CourierHatItem extends Item implements Equipable {
 
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
-        }
-    }
-
-    public static void unregisterHat(ItemStack stack) {
-        UUID netId = getNetworkId(stack);
-        UUID hatId = getHatId(stack);
-        if (netId == null || hatId == null)
-            return;
-
-        CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
-        if (network != null) {
-            CourierHatEntry entry = network.hats.get(hatId);
-            if (entry != null && entry.wearerUuid == null) {
-                network.hats.remove(hatId);
-                CreateCouriers.COURIERS.markDirty();
-            }
         }
     }
 
@@ -297,64 +295,36 @@ public class CourierHatItem extends Item implements Equipable {
         if (event.getLevel().isClientSide())
             return;
 
-        if (event.getEntity() instanceof ItemEntity itemEntity) {
-            ItemStack stack = itemEntity.getItem();
-            if (stack.getItem() instanceof CourierHatItem) {
-                Entity.RemovalReason reason = itemEntity.getRemovalReason();
-                if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
-                    CourierHatItem.unregisterHat(stack);
+        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Player)) {
+            Entity.RemovalReason reason = living.getRemovalReason();
+            if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
+                ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
+                if (head.getItem() instanceof CourierHatItem) {
+                    disconnectFromNetwork(head);
                 }
             }
         }
     }
 
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
-        if (event.getEntity().level().isClientSide())
-            return;
-        if (event.getSlot() != EquipmentSlot.HEAD)
+        if (event.getEntity().level().isClientSide() || event.getSlot() != EquipmentSlot.HEAD)
             return;
 
         LivingEntity entity = event.getEntity();
 
         ItemStack from = event.getFrom();
         if (from.getItem() instanceof CourierHatItem) {
-            boolean droppedBox = false;
             ItemStack mainHand = entity.getMainHandItem();
             if (!mainHand.isEmpty() && PackageItem.isPackage(mainHand)) {
                 entity.spawnAtLocation(mainHand.copy());
                 entity.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-                droppedBox = true;
             }
-
-            UUID netId = CourierHatItem.getNetworkId(from);
-            UUID hatId = CourierHatItem.getHatId(from);
-            if (netId != null && hatId != null) {
-                CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
-                if (network != null && network.hats.containsKey(hatId)) {
-                    CourierHatEntry entry = network.hats.get(hatId);
-                    if (entity.getUUID().equals(entry.wearerUuid)) {
-                        entry.wearerUuid = null;
-
-                        if (entry.currentTaskId != null) {
-                            DeliveryTask task = network.activeDeliveries.get(entry.currentTaskId);
-                            if (task != null && droppedBox) {
-                                task.droppedPos = GlobalPos.of(entity.level().dimension(), entity.blockPosition());
-                                task.state = DeliveryState.PICKING_UP;
-                            }
-                        }
-
-                        CreateCouriers.COURIERS.markDirty();
-                    }
-                } else {
-                    clearBindingData(from);
-                }
-            }
+            disconnectFromNetwork(from);
         }
-
 
         ItemStack to = event.getTo();
         if (to.getItem() instanceof CourierHatItem) {
-            CourierHatEntry entry = CourierHatItem.ensureRegistered(to, entity);
+            CourierHatEntry entry = ensureRegistered(to, entity);
             if (entry == null) {
                 entity.setItemSlot(EquipmentSlot.HEAD, to);
             }

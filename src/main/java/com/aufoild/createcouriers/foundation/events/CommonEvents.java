@@ -1,11 +1,13 @@
 package com.aufoild.createcouriers.foundation.events;
 
 import com.aufoild.createcouriers.CreateCouriers;
+import com.aufoild.createcouriers.content.blocks.mailbox.MailboxBlockEntity;
 import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
@@ -59,6 +61,11 @@ public class CommonEvents {
     @SubscribeEvent
     public static void onEnderTeleport(EntityTeleportEvent.EnderEntity event) {
         CourierHatItem.onEnderTeleport(event);
+    }
+
+    @SubscribeEvent
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        MailboxBlockEntity.registerCapabilities(event);
     }
 
 //    @SubscribeEvent public static void onLivingDeath(LivingDeathEvent event) {

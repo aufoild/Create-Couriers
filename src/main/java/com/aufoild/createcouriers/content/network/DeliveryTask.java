@@ -43,25 +43,22 @@ public class DeliveryTask {
     @Nullable public UUID specificPackageId;
     @Nullable public GlobalPos droppedPos;
 
-    public double mobSpeed;
-
-    private DeliveryTask(UUID id, UUID hatId, GlobalPos sourceMailbox, String targetAddress, double mobSpeed) {
+    private DeliveryTask(UUID id, UUID hatId, GlobalPos sourceMailbox, String targetAddress) {
         this.id = id;
         this.hatId = hatId;
         this.sourceMailbox = sourceMailbox;
         this.targetAddress = targetAddress;
         this.state = DeliveryState.PICKING_UP;
-        this.mobSpeed = mobSpeed;
     }
 
-    public static DeliveryTask toMailbox(UUID hatId, GlobalPos sourceMailbox, GlobalPos targetMailbox, String targetAddress, double mobSpeed) {
-        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, mobSpeed);
+    public static DeliveryTask toMailbox(UUID hatId, GlobalPos sourceMailbox, GlobalPos targetMailbox, String targetAddress) {
+        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress);
         task.targetMailbox = targetMailbox;
         return task;
     }
 
-    public static DeliveryTask toPlayer(UUID hatId, GlobalPos sourceMailbox, UUID targetPlayer, String targetAddress, double mobSpeed) {
-        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, mobSpeed);
+    public static DeliveryTask toPlayer(UUID hatId, GlobalPos sourceMailbox, UUID targetPlayer, String targetAddress) {
+        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress);
         task.targetPlayer = targetPlayer;
         return task;
     }
@@ -84,8 +81,6 @@ public class DeliveryTask {
         if (droppedPos != null)
             tag.put("DroppedPos", writeGlobalPos(droppedPos));
 
-        tag.putDouble("MobSpeed", mobSpeed);
-
         return tag;
     }
 
@@ -94,9 +89,8 @@ public class DeliveryTask {
         UUID hatId = tag.getUUID("HatId");
         GlobalPos source = readGlobalPos(tag.getCompound("SourceMailbox"));
         String address = tag.getString("TargetAddress");
-        double speed = tag.getDouble("MobSpeed");
 
-        DeliveryTask task = new DeliveryTask(id, hatId, source, address, speed);
+        DeliveryTask task = new DeliveryTask(id, hatId, source, address);
         task.state = NBTHelper.readEnum(tag, "State", DeliveryState.class);
 
         if (tag.contains("TargetMailbox"))
@@ -129,18 +123,8 @@ public class DeliveryTask {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel))
             return false;
 
-        MinecraftServer server = serverLevel.getServer();
         CourierHatEntry entry = network.hats.get(this.hatId);
-
-        if (entry == null) {
-            return true;
-        }
-
-        if (entry.wearerUuid != null && server.getPlayerList().getPlayer(entry.wearerUuid) != null) {
-            return false;
-        }
-
-        return false;
+        return entry == null;
     }
 
     @Nullable

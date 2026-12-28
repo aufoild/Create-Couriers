@@ -1,5 +1,6 @@
 package com.aufoild.createcouriers.content.blocks.mailbox;
 
+import com.aufoild.createcouriers.CPBlockEntityTypes;
 import com.aufoild.createcouriers.CreateCouriers;
 import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
 import com.aufoild.createcouriers.content.network.CouriersNetwork;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -135,6 +137,14 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
         if (blockEntity == null || blockEntity instanceof MailboxBlockEntity)
             return null;
         return level.getCapability(Capabilities.ItemHandler.BLOCK, blockEntity.getBlockPos(), side.getOpposite());
+    }
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                CPBlockEntityTypes.PACKAGE_MAILBOX.get(),
+                (be, context) -> be.itemHandler
+        );
     }
 
     @Override

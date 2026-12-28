@@ -26,34 +26,33 @@ import java.util.UUID;
 public class CourierHatEntry {
     public UUID hatId;
 
-    @Nullable public UUID wearerUuid;
+    public UUID wearerUuid;
     public String wearerTypeId = "";
     @Nullable public String customNameJson;
     @Nullable public GlobalPos lastKnownPos;
     @Nullable public UUID currentTaskId;
 
-    public CourierHatEntry(UUID hatId) {
+    public CourierHatEntry(UUID hatId, UUID wearerUuid) {
+        this.wearerUuid = wearerUuid;
         this.hatId = hatId;
     }
 
     public void onNetworkRemoved(MinecraftServer server, CouriersNetwork network) {
         this.currentTaskId = null;
 
-        if (wearerUuid != null) {
-            Entity entity = server.getPlayerList().getPlayer(wearerUuid);
-            if (entity == null) {
-                for (ServerLevel level : server.getAllLevels()) {
-                    entity = level.getEntity(wearerUuid);
-                    if (entity != null) break;
-                }
+        Entity entity = server.getPlayerList().getPlayer(wearerUuid);
+        if (entity == null) {
+            for (ServerLevel level : server.getAllLevels()) {
+                entity = level.getEntity(wearerUuid);
+                if (entity != null) break;
             }
+        }
 
-            if (entity instanceof LivingEntity living) {
-                ItemStack headStack = living.getItemBySlot(EquipmentSlot.HEAD);
-                if (headStack.getItem() instanceof CourierHatItem) {
-                    CourierHatItem.clearBindingData(headStack);
-                    living.setItemSlot(EquipmentSlot.HEAD, headStack);
-                }
+        if (entity instanceof LivingEntity living) {
+            ItemStack headStack = living.getItemBySlot(EquipmentSlot.HEAD);
+            if (headStack.getItem() instanceof CourierHatItem) {
+                CourierHatItem.clearBindingData(headStack);
+                living.setItemSlot(EquipmentSlot.HEAD, headStack);
             }
         }
     }
@@ -61,7 +60,7 @@ public class CourierHatEntry {
     public CompoundTag write() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("HatId", hatId);
-        if (wearerUuid != null) tag.putUUID("WearerUuid", wearerUuid);
+        tag.putUUID("WearerUuid", wearerUuid);
         if (customNameJson != null) tag.putString("WearerName", customNameJson);
         tag.putString("WearerType", wearerTypeId);
         if (currentTaskId != null) tag.putUUID("TaskId", currentTaskId);
@@ -74,9 +73,7 @@ public class CourierHatEntry {
     }
 
     public static CourierHatEntry read(CompoundTag tag) {
-        CourierHatEntry entry = new CourierHatEntry(tag.getUUID("HatId"));
-
-        if (tag.contains("WearerUuid")) entry.wearerUuid = tag.getUUID("WearerUuid");
+        CourierHatEntry entry = new CourierHatEntry(tag.getUUID("HatId"), tag.getUUID("WearerUuid"));
 
         entry.customNameJson = tag.getString("WearerName");
         entry.wearerTypeId = tag.getString("WearerType");

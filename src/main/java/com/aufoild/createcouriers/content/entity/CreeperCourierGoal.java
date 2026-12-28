@@ -1,6 +1,5 @@
 package com.aufoild.createcouriers.content.entity;
 
-import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import com.aufoild.createcouriers.content.network.CourierHatEntry;
 import com.aufoild.createcouriers.content.network.CouriersNetwork;
 import com.aufoild.createcouriers.content.network.DeliveryState;
@@ -19,11 +18,10 @@ public class CreeperCourierGoal extends CourierDeliveryGoal {
     protected void completeTask(MinecraftServer server, CouriersNetwork network, CourierHatEntry entry, DeliveryTask task) {
         if (task.state == DeliveryState.DELIVERING && mob instanceof Creeper mob) {
             super.completeTask(server, network, entry, task);
-            ItemStack hat = mob.getItemBySlot(EquipmentSlot.HEAD);
-
-            if (hat.getItem() instanceof CourierHatItem) {
-                CourierHatItem.unregisterHat(hat);
-                CourierHatItem.clearBindingData(hat);
+            ItemStack held = mob.getItemBySlot(EquipmentSlot.HEAD);
+            if (!held.isEmpty()) {
+                mob.spawnAtLocation(held.copy());
+                mob.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             }
             mob.ignite();
             return;

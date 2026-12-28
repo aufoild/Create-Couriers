@@ -160,14 +160,12 @@ public class CourierDeliveryGoal extends Goal {
         mob.getNavigation().stop();
 
         if (!(level.getBlockEntity(boxPos) instanceof MailboxBlockEntity mailbox)) {
-            CreateCouriers.LOGGER.warn("Courier: Mailbox not found at {}", boxPos);
             cancelTask(network, entry, task);
             return;
         }
 
         IItemHandler handler = mailbox.getItemHandler();
         if (handler == null) {
-            CreateCouriers.LOGGER.warn("Courier: Mailbox itemHandler is null");
             cancelTask(network, entry, task);
             return;
         }
@@ -201,13 +199,11 @@ public class CourierDeliveryGoal extends Goal {
                     task.state = DeliveryState.DELIVERING;
                     CreateCouriers.COURIERS.markDirty();
                     level.playSound(null, boxPos, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.7f, 1.0f);
-                    CreateCouriers.LOGGER.info("Courier picked up package for {}", task.targetAddress);
                     return;
                 }
             }
         }
 
-        CreateCouriers.LOGGER.warn("Courier: No matching package found in mailbox for address '{}'", task.targetAddress);
         cancelTask(network, entry, task);
     }
 

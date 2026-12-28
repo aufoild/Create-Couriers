@@ -144,6 +144,20 @@ public class CouriersNetwork {
         activeDeliveries.values().removeIf(task -> task.tick(level, this));
     }
 
+    public void registerPlayer(UUID playerId) {
+        CreateCouriers.LOGGER.info("Player added");
+        registeredPlayers.add(playerId);
+        CreateCouriers.COURIERS.markDirty();
+    }
+
+    public void unregisterPlayer(UUID playerId) {
+        CreateCouriers.LOGGER.info("Player removed");
+        registeredPlayers.remove(playerId);
+        CreateCouriers.COURIERS.markDirty();
+    }
+
+    public boolean playerInNetwork(UUID playerId) { return registeredPlayers.contains(playerId); }
+
     @Nullable
     private CourierHatEntry findAvailableCourier(MinecraftServer server, GlobalPos sourcePos) {
         CourierHatEntry best = null;
@@ -242,10 +256,6 @@ public class CouriersNetwork {
                 .filter(t -> t.specificPackageId == null)
                 .filter(t -> t.sourceMailbox.equals(sourcePos))
                 .filter(t -> t.targetAddress.equals(targetAddress))
-                .filter(t -> {
-                    CourierHatEntry entry = hats.get(t.hatId);
-                    return entry != null && entry.wearerUuid != null && t.id.equals(entry.currentTaskId);
-                })
                 .count();
 
         return packagesInBox > alreadyClaimed;
@@ -259,24 +269,17 @@ public class CouriersNetwork {
         Iterator<Map.Entry<UUID, CourierHatEntry>> it = hats.entrySet().iterator();
         while (it.hasNext()) {
             CourierHatEntry entry = it.next().getValue();
-            if (entry.wearerUuid == null)
-                continue;
-
             Entity entity = findEntityByUuid(server, entry.wearerUuid);
             if (entity == null) {
-                if (entry.wearerTypeId == null || "minecraft:player".equals(entry.wearerTypeId))
+                if (entry.wearerTypeId == null || entry.wearerTypeId.equals("minecraft:player"))
                     continue;
 
-                if (entry.lastKnownPos != null) {
-                    ServerLevel lvl = server.getLevel(entry.lastKnownPos.dimension());
-                    if (lvl != null && lvl.isLoaded(entry.lastKnownPos.pos())) {
-                        if (entry.currentTaskId != null) {
-                            activeDeliveries.remove(entry.currentTaskId);
-                        }
-                        it.remove();
-                        CreateCouriers.COURIERS.markDirty();
-                    }
+                if (entry.currentTaskId != null) {
+                    activeDeliveries.remove(entry.currentTaskId);
                 }
+
+                it.remove();
+                CreateCouriers.COURIERS.markDirty();
             }
         }
 
@@ -303,14 +306,9 @@ public class CouriersNetwork {
         if (bestCourier == null)
             return;
 
-        Entity courierEntity = findEntityByUuid(server, bestCourier.wearerUuid);
-        double speed = (courierEntity instanceof LivingEntity living && living.getAttribute(Attributes.MOVEMENT_SPEED) != null)
-                ? living.getAttributeValue(Attributes.MOVEMENT_SPEED)
-                : 0.25;
-
         DeliveryTask task = (targetPlayerId != null)
-                ? DeliveryTask.toPlayer(bestCourier.hatId, sourcePos, targetPlayerId, targetAddress, speed)
-                : DeliveryTask.toMailbox(bestCourier.hatId, sourcePos, targetMailboxPos, targetAddress, speed);
+                ? DeliveryTask.toPlayer(bestCourier.hatId, sourcePos, targetPlayerId, targetAddress)
+                : DeliveryTask.toMailbox(bestCourier.hatId, sourcePos, targetMailboxPos, targetAddress);
 
         activeDeliveries.put(task.id, task);
         bestCourier.currentTaskId = task.id;
