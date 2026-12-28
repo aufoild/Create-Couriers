@@ -1,11 +1,15 @@
 package com.aufoild.createcouriers.content.blocks.mailbox;
 
+import com.aufoild.createcouriers.CreateCouriers;
 import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
+import com.aufoild.createcouriers.content.network.CouriersNetwork;
 import com.aufoild.createcouriers.content.network.NodeType;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.packagePort.PackagePortBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +28,13 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
     }
 
     public CourierLinkedBehaviour link;
-
     private boolean failedLastExport;
+
+    @Override
+    public void initialize() {
+        super.initialize();
+        syncAddressToNetwork();
+    }
 
     @Override
     public void lazyTick() {
@@ -41,6 +50,32 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
     }
 
     @Override
+    public void filterChanged() {
+        super.filterChanged();
+        CreateCouriers.LOGGER.info("Changed");
+        syncAddressToNetwork();
+    }
+
+    public void syncAddressToNetwork() {
+        if (level == null || level.isClientSide() || link == null || link.networkId == null)
+            return;
+
+        CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(link.networkId);
+        if (network != null) {
+            String current = addressFilter == null ? "" : addressFilter;
+            GlobalPos gPos = GlobalPos.of(level.dimension(), worldPosition);
+            if (!current.equals(network.mailboxes.get(gPos))) {
+                network.mailboxes.put(gPos, current);
+                CreateCouriers.COURIERS.markDirty();
+            }
+        }
+    }
+
+    public IItemHandler getItemHandler() {
+        return this.itemHandler;
+    }
+
+    @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
         behaviours.add(link = new CourierLinkedBehaviour(this, NodeType.MAILBOX)); // TICKER или REGISTRY для других блоков
@@ -49,7 +84,7 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
     protected void tryPushingToAdjacentInventories() {
         failedLastExport = false;
 
-        if (itemHandler == null)
+        if (itemHandler == null || level == null)
             return;
 
         boolean empty = true;
@@ -59,20 +94,40 @@ public class MailboxBlockEntity extends PackagePortBlockEntity {
                 empty = false;
         if (empty)
             return;
-        IItemHandler handler = getAdjacentInventory(Direction.DOWN);
-        if (handler == null)
-            return;
+
+        CouriersNetwork network = (link != null && link.networkId != null)
+                ? CreateCouriers.COURIERS.couriersNetworks.get(link.networkId)
+                : null;
 
         for (int i = 0; i < itemHandler.getSlots(); i++) {
-            ItemStack stackInSlot = itemHandler.extractItem(i, 1, true);
-            if (stackInSlot.isEmpty())
+            ItemStack stackInSlot = itemHandler.getStackInSlot(i);
+            if (stackInSlot.isEmpty() || !PackageItem.isPackage(stackInSlot))
                 continue;
-            ItemStack remainder = ItemHandlerHelper.insertItemStacked(handler, stackInSlot, false);
-            if (remainder.isEmpty()) {
-                itemHandler.extractItem(i, 1, false);
-                level.blockEntityChanged(worldPosition);
-            } else
-                failedLastExport = true;
+
+            String pkgAddress = PackageItem.getAddress(stackInSlot);
+            if (pkgAddress == null || pkgAddress.isBlank())
+                continue;
+
+            if (addressFilter != null && !addressFilter.isBlank() && PackageItem.matchAddress(stackInSlot, addressFilter)) {
+                IItemHandler handler = getAdjacentInventory(Direction.DOWN);
+                if (handler == null)
+                    continue;
+
+                ItemStack extracted = itemHandler.extractItem(i, 1, true);
+                ItemStack remainder = ItemHandlerHelper.insertItemStacked(handler, extracted, false);
+
+                if (remainder.isEmpty()) {
+                    itemHandler.extractItem(i, 1, false);
+                    level.blockEntityChanged(worldPosition);
+                } else {
+                    failedLastExport = true;
+                }
+                continue;
+            }
+
+            if (network != null) {
+                network.tryScheduleDeliveryFrom(level, GlobalPos.of(level.dimension(), worldPosition), pkgAddress);
+            }
         }
     }
 

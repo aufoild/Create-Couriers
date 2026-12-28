@@ -1,16 +1,33 @@
 package com.aufoild.createcouriers.content.network;
 
+import com.aufoild.createcouriers.CreateCouriers;
+import com.aufoild.createcouriers.content.blocks.mailbox.MailboxBlockEntity;
+import com.simibubi.create.content.logistics.box.PackageEntity;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import net.createmod.catnip.nbt.NBTHelper;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.UUID;
 
 public class DeliveryTask {
@@ -26,27 +43,25 @@ public class DeliveryTask {
     @Nullable public UUID specificPackageId;
     @Nullable public GlobalPos droppedPos;
 
-    public Vec3 virtualPos;
     public double mobSpeed;
 
-    private DeliveryTask(UUID id, UUID hatId, GlobalPos sourceMailbox, String targetAddress, Vec3 startPos, double mobSpeed) {
+    private DeliveryTask(UUID id, UUID hatId, GlobalPos sourceMailbox, String targetAddress, double mobSpeed) {
         this.id = id;
         this.hatId = hatId;
         this.sourceMailbox = sourceMailbox;
         this.targetAddress = targetAddress;
         this.state = DeliveryState.PICKING_UP;
-        this.virtualPos = startPos;
         this.mobSpeed = mobSpeed;
     }
 
-    public static DeliveryTask toMailbox(UUID hatId, GlobalPos sourceMailbox, GlobalPos targetMailbox, String targetAddress, Vec3 courierPos, double mobSpeed) {
-        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, courierPos, mobSpeed);
+    public static DeliveryTask toMailbox(UUID hatId, GlobalPos sourceMailbox, GlobalPos targetMailbox, String targetAddress, double mobSpeed) {
+        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, mobSpeed);
         task.targetMailbox = targetMailbox;
         return task;
     }
 
-    public static DeliveryTask toPlayer(UUID hatId, GlobalPos sourceMailbox, UUID targetPlayer, String targetAddress, Vec3 courierPos, double mobSpeed) {
-        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, courierPos, mobSpeed);
+    public static DeliveryTask toPlayer(UUID hatId, GlobalPos sourceMailbox, UUID targetPlayer, String targetAddress, double mobSpeed) {
+        DeliveryTask task = new DeliveryTask(UUID.randomUUID(), hatId, sourceMailbox, targetAddress, mobSpeed);
         task.targetPlayer = targetPlayer;
         return task;
     }
@@ -69,9 +84,6 @@ public class DeliveryTask {
         if (droppedPos != null)
             tag.put("DroppedPos", writeGlobalPos(droppedPos));
 
-        tag.putDouble("VX", virtualPos.x);
-        tag.putDouble("VY", virtualPos.y);
-        tag.putDouble("VZ", virtualPos.z);
         tag.putDouble("MobSpeed", mobSpeed);
 
         return tag;
@@ -82,10 +94,9 @@ public class DeliveryTask {
         UUID hatId = tag.getUUID("HatId");
         GlobalPos source = readGlobalPos(tag.getCompound("SourceMailbox"));
         String address = tag.getString("TargetAddress");
-        Vec3 vPos = new Vec3(tag.getDouble("VX"), tag.getDouble("VY"), tag.getDouble("VZ"));
         double speed = tag.getDouble("MobSpeed");
 
-        DeliveryTask task = new DeliveryTask(id, hatId, source, address, vPos, speed);
+        DeliveryTask task = new DeliveryTask(id, hatId, source, address, speed);
         task.state = NBTHelper.readEnum(tag, "State", DeliveryState.class);
 
         if (tag.contains("TargetMailbox"))
@@ -114,7 +125,28 @@ public class DeliveryTask {
                 : Level.OVERWORLD, NBTHelper.readBlockPos(nbt, "Pos"));
     }
 
-    public void tick(Level level) {
+    public boolean tick(Level level, CouriersNetwork network) {
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel))
+            return false;
 
+        MinecraftServer server = serverLevel.getServer();
+        CourierHatEntry entry = network.hats.get(this.hatId);
+
+        if (entry == null) {
+            return true;
+        }
+
+        if (entry.wearerUuid != null && server.getPlayerList().getPlayer(entry.wearerUuid) != null) {
+            return false;
+        }
+
+        return false;
+    }
+
+    @Nullable
+    private static GlobalPos getPlayerGlobalPos(MinecraftServer server, @Nullable UUID playerId) {
+        if (playerId == null) return null;
+        ServerPlayer p = server.getPlayerList().getPlayer(playerId);
+        return p != null ? GlobalPos.of(p.level().dimension(), p.blockPosition()) : null;
     }
 }

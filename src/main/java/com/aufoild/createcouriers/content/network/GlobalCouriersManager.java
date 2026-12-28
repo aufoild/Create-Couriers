@@ -64,7 +64,7 @@ public class GlobalCouriersManager {
             network.owner = ownedBy;
 
         switch (type) {
-            case MAILBOX -> network.mailboxes.add(pos);
+            case MAILBOX -> network.mailboxes.put(pos, "");
             case TICKER -> network.tickers.add(pos);
             case REGISTRY -> network.addressRegistries.add(pos);
         }
@@ -77,7 +77,7 @@ public class GlobalCouriersManager {
 
         switch (type) {
             case MAILBOX -> {
-                couriersNetworks.computeIfAbsent(networkId, $ -> new CouriersNetwork(networkId)).mailboxes.add(pos);
+                couriersNetworks.computeIfAbsent(networkId, $ -> new CouriersNetwork(networkId)).mailboxes.put(pos, "");
             }
             case TICKER -> {
                 couriersNetworks.computeIfAbsent(networkId, $ -> new CouriersNetwork(networkId)).tickers.add(pos);

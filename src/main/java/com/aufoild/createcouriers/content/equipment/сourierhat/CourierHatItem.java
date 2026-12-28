@@ -1,10 +1,10 @@
 package com.aufoild.createcouriers.content.equipment.сourierhat;
 
 import com.aufoild.createcouriers.CreateCouriers;
-import com.aufoild.createcouriers.content.network.CourierHatEntry;
-import com.aufoild.createcouriers.content.network.CourierLinkedBehaviour;
-import com.aufoild.createcouriers.content.network.CouriersNetwork;
+import com.aufoild.createcouriers.content.entity.CourierDeliveryGoal;
+import com.aufoild.createcouriers.content.network.*;
 import com.aufoild.createcouriers.foundation.utility.CreateCouriersLang;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.ChatFormatting;
@@ -14,14 +14,13 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Equipable;
@@ -31,8 +30,11 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -139,6 +141,14 @@ public class CourierHatItem extends Item implements Equipable {
         existing.wearerTypeId = BuiltInRegistries.ENTITY_TYPE.getKey(wearer.getType()).toString();
         existing.lastKnownPos = GlobalPos.of(wearer.level().dimension(), wearer.blockPosition());
 
+        if (wearer instanceof PathfinderMob mob) {
+            boolean hasGoal = mob.goalSelector.getAvailableGoals().stream()
+                    .anyMatch(wrapped -> wrapped.getGoal() instanceof CourierDeliveryGoal);
+            if (!hasGoal) {
+                mob.goalSelector.addGoal(0, new CourierDeliveryGoal(mob));
+            }
+        }
+
         CreateCouriers.COURIERS.markDirty();
         return existing;
     }
@@ -167,6 +177,9 @@ public class CourierHatItem extends Item implements Equipable {
         if (!(event.getTarget() instanceof Mob mob))
             return;
 
+        if (mob.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))
+            return;
+
         Level level = event.getLevel();
         ItemStack heldStack = player.getMainHandItem();
         ItemStack headStack = mob.getItemBySlot(EquipmentSlot.HEAD);
@@ -181,7 +194,7 @@ public class CourierHatItem extends Item implements Equipable {
                 if (!player.getAbilities().instabuild) {
                     heldStack.shrink(1);
                 }
-//                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
+                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 1.0f);
             }
 
             event.setCanceled(true);
@@ -194,7 +207,7 @@ public class CourierHatItem extends Item implements Equipable {
                 mob.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                 mob.setDropChance(EquipmentSlot.HEAD, 0.085f);
                 player.setItemInHand(InteractionHand.MAIN_HAND, headStack);
-//                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 0.9f);
+                level.playSound(null, mob.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1.0f, 0.9f);
             }
 
             event.setCanceled(true);
@@ -210,9 +223,11 @@ public class CourierHatItem extends Item implements Equipable {
 
         CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
         if (network != null) {
-            network.hats.remove(hatId);
-            CreateCouriers.COURIERS.markDirty();
-            CreateCouriers.LOGGER.info("Courier hat {} removed from network {}", hatId, netId);
+            CourierHatEntry entry = network.hats.get(hatId);
+            if (entry != null && entry.wearerUuid == null) {
+                network.hats.remove(hatId);
+                CreateCouriers.COURIERS.markDirty();
+            }
         }
     }
 
@@ -267,7 +282,7 @@ public class CourierHatItem extends Item implements Equipable {
         if (event.getEntity() instanceof LivingEntity living) {
             ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
             if (head.getItem() instanceof CourierHatItem) {
-                CourierHatEntry entry = CourierHatItem.ensureRegistered(head, living);
+                CourierHatEntry entry = ensureRegistered(head, living);
                 if (entry == null) {
                     living.setItemSlot(EquipmentSlot.HEAD, head);
                 }
@@ -300,25 +315,66 @@ public class CourierHatItem extends Item implements Equipable {
 
         ItemStack from = event.getFrom();
         if (from.getItem() instanceof CourierHatItem) {
+            boolean droppedBox = false;
+            ItemStack mainHand = entity.getMainHandItem();
+            if (!mainHand.isEmpty() && PackageItem.isPackage(mainHand)) {
+                entity.spawnAtLocation(mainHand.copy());
+                entity.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                droppedBox = true;
+            }
+
             UUID netId = CourierHatItem.getNetworkId(from);
             UUID hatId = CourierHatItem.getHatId(from);
             if (netId != null && hatId != null) {
                 CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
                 if (network != null && network.hats.containsKey(hatId)) {
                     CourierHatEntry entry = network.hats.get(hatId);
-                    entry.wearerUuid = null;
-                    CreateCouriers.COURIERS.markDirty();
+                    if (entity.getUUID().equals(entry.wearerUuid)) {
+                        entry.wearerUuid = null;
+
+                        if (entry.currentTaskId != null) {
+                            DeliveryTask task = network.activeDeliveries.get(entry.currentTaskId);
+                            if (task != null && droppedBox) {
+                                task.droppedPos = GlobalPos.of(entity.level().dimension(), entity.blockPosition());
+                                task.state = DeliveryState.PICKING_UP;
+                            }
+                        }
+
+                        CreateCouriers.COURIERS.markDirty();
+                    }
                 } else {
                     clearBindingData(from);
                 }
             }
         }
 
+
         ItemStack to = event.getTo();
         if (to.getItem() instanceof CourierHatItem) {
             CourierHatEntry entry = CourierHatItem.ensureRegistered(to, entity);
             if (entry == null) {
                 entity.setItemSlot(EquipmentSlot.HEAD, to);
+            }
+        }
+    }
+
+    public static void onEnderTeleport(EntityTeleportEvent.EnderEntity event) {
+        if (event.getEntity().level().isClientSide())
+            return;
+
+        if (event.getEntity() instanceof LivingEntity living) {
+            ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
+            if (head.getItem() instanceof CourierHatItem && getNetworkId(head) != null) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    public static void onMobGriefing(EntityMobGriefingEvent event) {
+        if (event.getEntity() instanceof LivingEntity living) {
+            ItemStack head = living.getItemBySlot(EquipmentSlot.HEAD);
+            if (head.getItem() instanceof CourierHatItem && getNetworkId(head) != null) {
+                event.setCanGrief(false);
             }
         }
     }

@@ -1,5 +1,8 @@
 package com.aufoild.createcouriers.content.network;
 
+import com.aufoild.createcouriers.CreateCouriers;
+import com.aufoild.createcouriers.content.blocks.mailbox.MailboxBlockEntity;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -8,8 +11,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.*;
 
 public class CouriersNetwork {
@@ -17,7 +30,8 @@ public class CouriersNetwork {
     public UUID owner;
     public boolean locked;
 
-    public Set<GlobalPos> mailboxes;
+//    public Set<GlobalPos> mailboxes;
+    public Map<GlobalPos, String> mailboxes = new HashMap<>();
     public Set<GlobalPos> tickers;
     public Set<GlobalPos> addressRegistries;
     public Map<UUID, CourierHatEntry> hats;
@@ -29,7 +43,7 @@ public class CouriersNetwork {
         id = networkId;
         owner = null;
         locked = false;
-        mailboxes = new HashSet<>();
+        mailboxes = new HashMap<>();
         tickers = new HashSet<>();
         addressRegistries = new HashSet<>();
         hats = new HashMap<>();
@@ -46,11 +60,12 @@ public class CouriersNetwork {
 
         tag.putBoolean("Locked", locked);
 
-        tag.put("Mailboxes", NBTHelper.writeCompoundList(mailboxes, p -> {
+        tag.put("Mailboxes", NBTHelper.writeCompoundList(mailboxes.entrySet(), e -> {
             CompoundTag nbt = new CompoundTag();
-            nbt.put("Pos", NbtUtils.writeBlockPos(p.pos()));
-            if (p.dimension() != Level.OVERWORLD)
-                NBTHelper.writeResourceLocation(nbt, "Dim", p.dimension().location());
+            nbt.put("Pos", NbtUtils.writeBlockPos(e.getKey().pos()));
+            if (e.getKey().dimension() != Level.OVERWORLD)
+                NBTHelper.writeResourceLocation(nbt, "Dim", e.getKey().dimension().location());
+            nbt.putString("Addr", e.getValue());
             return nbt;
         }));
 
@@ -88,9 +103,10 @@ public class CouriersNetwork {
         network.locked = tag.getBoolean("Locked");
 
         NBTHelper.iterateCompoundList(tag.getList("Mailboxes", Tag.TAG_COMPOUND), nbt -> {
-            network.mailboxes.add(GlobalPos.of(nbt.contains("Dim")
+            GlobalPos gPos = GlobalPos.of(nbt.contains("Dim")
                     ? ResourceKey.create(Registries.DIMENSION, NBTHelper.readResourceLocation(nbt, "Dim"))
-                    : Level.OVERWORLD, NBTHelper.readBlockPos(nbt, "Pos")));
+                    : Level.OVERWORLD, NBTHelper.readBlockPos(nbt, "Pos"));
+            network.mailboxes.put(gPos, nbt.getString("Addr"));
         });
 
         NBTHelper.iterateCompoundList(tag.getList("Tickers", Tag.TAG_COMPOUND), nbt -> {
@@ -123,8 +139,157 @@ public class CouriersNetwork {
     }
 
     public void tick(Level level) {
-        activeDeliveries.forEach((id, task) -> {
-            task.tick(level);
-        });
+        if (level.isClientSide() || level.dimension() != Level.OVERWORLD)
+            return;
+
+        activeDeliveries.values().removeIf(task -> task.tick(level, this));
+    }
+
+    @Nullable
+    private CourierHatEntry findAvailableCourier(MinecraftServer server, GlobalPos sourcePos) {
+        CourierHatEntry best = null;
+        double bestDistSqr = Double.MAX_VALUE;
+
+        for (CourierHatEntry entry : hats.values()) {
+            if (entry.wearerUuid == null || entry.currentTaskId != null)
+                continue;
+
+            GlobalPos courierPos = entry.lastKnownPos;
+            Entity entity = findEntityByUuid(server, entry.wearerUuid);
+            if (entity != null) {
+                courierPos = GlobalPos.of(entity.level().dimension(), entity.blockPosition());
+            }
+
+            if (courierPos == null || !courierPos.dimension().equals(sourcePos.dimension()))
+                continue;
+
+            double distSqr = courierPos.pos().distSqr(sourcePos.pos());
+            if (distSqr < bestDistSqr) {
+                bestDistSqr = distSqr;
+                best = entry;
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    public GlobalPos findMailboxByAddress(MinecraftServer server, GlobalPos sourcePos, String targetAddress) {
+        GlobalPos bestMailbox = null;
+        double bestDistSqr = Double.MAX_VALUE;
+
+        for (Map.Entry<GlobalPos, String> entry : mailboxes.entrySet()) {
+            GlobalPos pos = entry.getKey();
+            if (pos.equals(sourcePos))
+                continue;
+
+            String boxAddress = entry.getValue();
+            if (boxAddress == null || boxAddress.isBlank())
+                continue;
+
+            if (PackageItem.matchAddress(targetAddress, boxAddress)) {
+                if (pos.dimension().equals(sourcePos.dimension())) {
+                    double distSqr = pos.pos().distSqr(sourcePos.pos());
+                    if (distSqr < bestDistSqr) {
+                        bestDistSqr = distSqr;
+                        bestMailbox = pos;
+                    }
+                } else if (bestMailbox == null) {
+                    bestMailbox = pos;
+                }
+            }
+        }
+
+        return bestMailbox;
+    }
+
+    @Nullable
+    public static Entity findEntityByUuid(MinecraftServer server, @Nullable UUID uuid) {
+        if (uuid == null || server == null)
+            return null;
+
+        ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+        if (player != null)
+            return player;
+
+        for (ServerLevel level : server.getAllLevels()) {
+            Entity entity = level.getEntity(uuid);
+            if (entity != null)
+                return entity;
+        }
+
+        return null;
+    }
+
+    private boolean hasUnclaimedPackage(MinecraftServer server, GlobalPos sourcePos, String targetAddress) {
+        ServerLevel sourceLevel = server.getLevel(sourcePos.dimension());
+        if (sourceLevel == null || !(sourceLevel.getBlockEntity(sourcePos.pos()) instanceof MailboxBlockEntity mailbox))
+            return false;
+
+        int packagesInBox = 0;
+        for (int i = 0; i < mailbox.getItemHandler().getSlots(); i++) {
+            ItemStack stack = mailbox.getItemHandler().getStackInSlot(i);
+            if (!stack.isEmpty() && PackageItem.isPackage(stack)) {
+                String addr = PackageItem.getAddress(stack);
+                if (targetAddress.equals(addr)) {
+                    packagesInBox++;
+                }
+            }
+        }
+
+        if (packagesInBox == 0)
+            return false;
+
+        long alreadyClaimed = activeDeliveries.values().stream()
+                .filter(t -> t.state == DeliveryState.PICKING_UP)
+                .filter(t -> t.specificPackageId == null)
+                .filter(t -> t.sourceMailbox.equals(sourcePos))
+                .filter(t -> t.targetAddress.equals(targetAddress))
+                .count();
+
+        return packagesInBox > alreadyClaimed;
+    }
+
+
+    public void tryScheduleDeliveryFrom(Level level, GlobalPos sourcePos, String targetAddress) {
+        MinecraftServer server = level.getServer();
+        if (server == null)
+            return;
+
+        if (!hasUnclaimedPackage(server, sourcePos, targetAddress))
+            return;
+
+        GlobalPos targetMailboxPos = null;
+        UUID targetPlayerId = null;
+
+        if (targetAddress.startsWith("@")) {
+            String playerName = targetAddress.substring(1);
+            ServerPlayer targetPlayer = server.getPlayerList().getPlayerByName(playerName);
+            if (targetPlayer != null && registeredPlayers.contains(targetPlayer.getUUID())) {
+                targetPlayerId = targetPlayer.getUUID();
+            }
+        } else {
+            targetMailboxPos = findMailboxByAddress(server, sourcePos, targetAddress);
+        }
+
+        if (targetMailboxPos == null && targetPlayerId == null)
+            return;
+
+        CourierHatEntry bestCourier = findAvailableCourier(server, sourcePos);
+        if (bestCourier == null)
+            return;
+
+        Entity courierEntity = findEntityByUuid(server, bestCourier.wearerUuid);
+        double speed = (courierEntity instanceof LivingEntity living && living.getAttribute(Attributes.MOVEMENT_SPEED) != null)
+                ? living.getAttributeValue(Attributes.MOVEMENT_SPEED)
+                : 0.25;
+
+        DeliveryTask task = (targetPlayerId != null)
+                ? DeliveryTask.toPlayer(bestCourier.hatId, sourcePos, targetPlayerId, targetAddress, speed)
+                : DeliveryTask.toMailbox(bestCourier.hatId, sourcePos, targetMailboxPos, targetAddress, speed);
+
+        activeDeliveries.put(task.id, task);
+        bestCourier.currentTaskId = task.id;
+        CreateCouriers.LOGGER.info("Delivery started");
+        CreateCouriers.COURIERS.markDirty();
     }
 }

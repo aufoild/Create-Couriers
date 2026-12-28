@@ -1,6 +1,7 @@
 package com.aufoild.createcouriers.foundation.events;
 
 import com.aufoild.createcouriers.content.equipment.hats.CreateCourierHatArmorLayer;
+import com.aufoild.createcouriers.content.logistics.box.PackageHandLayer;
 import com.aufoild.createcouriers.content.network.CourierLinkedClientHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -37,5 +38,6 @@ public class ClientEvents {
         EntityRenderDispatcher dispatcher = Minecraft.getInstance()
                 .getEntityRenderDispatcher();
         CreateCourierHatArmorLayer.registerOnAll(dispatcher);
+        PackageHandLayer.registerOnAll(dispatcher);
     }
 }

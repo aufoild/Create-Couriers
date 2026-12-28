@@ -112,7 +112,7 @@ public class CreateCourierHatArmorLayer<T extends LivingEntity, M extends Entity
         livingRenderer.addLayer((CreateCourierHatArmorLayer) layer);
     }
 
-    private static ModelPart getHeadPart(AgeableListModel<?> model) {
+    public static ModelPart getHeadPart(AgeableListModel<?> model) {
         for (ModelPart part : ((AgeableListModelAccessor) model).create$callHeadParts())
             return part;
         for (ModelPart part : ((AgeableListModelAccessor) model).create$callBodyParts())
