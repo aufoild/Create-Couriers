@@ -29,13 +29,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
+import javax.annotation.Nullable;
+
 public class CourierTickerBlock extends HorizontalDirectionalBlock implements IBE<CourierTickerBlockEntity> {
     public CourierTickerBlock(Properties pProperties) {
         super(pProperties);
-    }
-
-    public Class<CourierTickerBlockEntity> getBlockEntityClass() {
-        return CourierTickerBlockEntity.class;
     }
 
     @Override
@@ -45,6 +43,18 @@ public class CourierTickerBlock extends HorizontalDirectionalBlock implements IB
         boolean reverse = pContext.getPlayer() != null && pContext.getPlayer()
                 .isShiftKeyDown();
         return super.getStateForPlacement(pContext).setValue(FACING, reverse ? facing.getOpposite() : facing);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer != null) {
+            withBlockEntityDo(level, pos, be -> {
+                if (be.link != null) {
+                    be.link.placedBy = placer.getUUID();
+                }
+            });
+        }
     }
 
     protected void createBlockStateDefinition(Builder<Block, BlockState> pBuilder) {
@@ -65,6 +75,10 @@ public class CourierTickerBlock extends HorizontalDirectionalBlock implements IB
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         return onBlockEntityUse(level, pos, be -> be.useTest(player));
+    }
+
+    public Class<CourierTickerBlockEntity> getBlockEntityClass() {
+        return CourierTickerBlockEntity.class;
     }
 
     public BlockEntityType<? extends CourierTickerBlockEntity> getBlockEntityType() {

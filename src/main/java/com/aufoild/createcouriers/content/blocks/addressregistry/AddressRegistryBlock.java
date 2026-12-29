@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -17,17 +18,23 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import javax.annotation.Nullable;
+
 public class AddressRegistryBlock extends HorizontalDirectionalBlock implements IBE<AddressRegistryBlockEntity> {
     public AddressRegistryBlock(Properties pProperties) {
         super(pProperties);
     }
 
-    public Class<AddressRegistryBlockEntity> getBlockEntityClass() {
-        return AddressRegistryBlockEntity.class;
-    }
-
-    public BlockEntityType<? extends AddressRegistryBlockEntity> getBlockEntityType() {
-        return CPBlockEntityTypes.ADDRESS_REGISTRY.get();
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer != null) {
+            withBlockEntityDo(level, pos, be -> {
+                if (be.link != null) {
+                    be.link.placedBy = placer.getUUID();
+                }
+            });
+        }
     }
 
     @Override
@@ -39,6 +46,14 @@ public class AddressRegistryBlock extends HorizontalDirectionalBlock implements 
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
 
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    public Class<AddressRegistryBlockEntity> getBlockEntityClass() {
+        return AddressRegistryBlockEntity.class;
+    }
+
+    public BlockEntityType<? extends AddressRegistryBlockEntity> getBlockEntityType() {
+        return CPBlockEntityTypes.ADDRESS_REGISTRY.get();
     }
 
     @Override

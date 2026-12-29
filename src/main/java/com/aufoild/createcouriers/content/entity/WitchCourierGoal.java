@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class WitchCourierGoal extends CourierDeliveryGoal {
 
-    private static final double DISTANCE_THRESHOLD = 32.0;
+    private static final double DISTANCE_THRESHOLD = 50.0;
     private static final double DISTANCE_THRESHOLD_SQR = DISTANCE_THRESHOLD * DISTANCE_THRESHOLD;
     private static final int SPEED_DURATION_TICKS = 200;
     private static final int SPEED_AMPLIFIER = 1;

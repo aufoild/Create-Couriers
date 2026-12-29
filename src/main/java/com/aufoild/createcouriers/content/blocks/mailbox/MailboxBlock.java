@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -32,6 +33,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import javax.annotation.Nullable;
+
 import static com.simibubi.create.foundation.block.ProperWaterloggedBlock.withWater;
 
 public class MailboxBlock extends HorizontalDirectionalBlock implements IBE<MailboxBlockEntity>, ProperWaterloggedBlock {
@@ -43,6 +46,18 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements IBE<Mail
         super(properties);
         registerDefaultState(defaultBlockState().setValue(OPEN, false)
                 .setValue(WATERLOGGED, false));
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer != null) {
+            withBlockEntityDo(level, pos, be -> {
+                if (be.link != null) {
+                    be.link.placedBy = placer.getUUID();
+                }
+            });
+        }
     }
 
     @Override
