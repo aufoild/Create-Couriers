@@ -97,6 +97,17 @@ public class CourierHatItem extends Item implements Equipable {
             if (!link.mayInteractMessage(player))
                 return InteractionResult.SUCCESS;
 
+            CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(link.networkId);
+            if (network != null){
+                boolean mayInteract = CreateCouriers.COURIERS.mayInteract(network.id, player);
+                if (!mayInteract) {
+                    player.displayClientMessage(CreateLang.translate("logistically_linked.protected")
+                            .style(ChatFormatting.RED)
+                            .component(), true);
+                    return InteractionResult.SUCCESS;
+                }
+            }
+
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             tag.putUUID("NetworkId", link.networkId);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));

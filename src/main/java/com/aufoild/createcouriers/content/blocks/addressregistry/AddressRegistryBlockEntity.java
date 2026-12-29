@@ -6,6 +6,8 @@ import com.aufoild.createcouriers.content.network.CouriersNetwork;
 import com.aufoild.createcouriers.content.network.NodeType;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.utility.CreateLang;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -45,6 +47,11 @@ public class AddressRegistryBlockEntity extends SmartBlockEntity {
             network.unregisterPlayer(playerId);
             level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6f, 1.2f);
         } else {
+            boolean mayInteract = link.mayInteractMessage(player);
+            if (!mayInteract) {
+                return InteractionResult.SUCCESS;
+            }
+
             network.registerPlayer(playerId);
             level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6f, 1.0f);
         }

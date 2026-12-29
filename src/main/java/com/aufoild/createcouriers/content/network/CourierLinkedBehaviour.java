@@ -1,6 +1,7 @@
 package com.aufoild.createcouriers.content.network;
 
 import com.aufoild.createcouriers.CreateCouriers;
+import com.aufoild.createcouriers.foundation.utility.CreateCouriersLang;
 import com.google.common.cache.Cache;
 import com.simibubi.create.foundation.utility.CreateLang;
 import com.simibubi.create.foundation.utility.TickBasedCache;
@@ -172,7 +173,7 @@ public class CourierLinkedBehaviour extends BlockEntityBehaviour {
     public boolean mayInteractMessage(Player player) {
         boolean mayInteract = CreateCouriers.COURIERS.mayInteract(networkId, player);
         if (!mayInteract)
-            player.displayClientMessage(CreateLang.translate("logistically_linked.protected")
+            player.displayClientMessage(CreateCouriersLang.translate("couriers_linked.protected")
                     .style(ChatFormatting.RED)
                     .component(), true);
         return mayInteract;
