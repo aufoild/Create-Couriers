@@ -20,6 +20,8 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.CrossedArmsItemLayer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -118,7 +120,7 @@ public class PackageHandLayer <T extends LivingEntity, M extends EntityModel<T>>
             return;
 
         boolean hasHandLayer = livingRenderer.layers.stream()
-                .anyMatch(layer -> layer instanceof net.minecraft.client.renderer.entity.layers.ItemInHandLayer<?, ?>);
+                .anyMatch(layer -> layer instanceof ItemInHandLayer<?, ?> || layer instanceof CrossedArmsItemLayer<?, ?>);
         if (hasHandLayer)
             return;
 

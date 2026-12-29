@@ -9,6 +9,7 @@ import com.aufoild.createcouriers.content.network.DeliveryState;
 import com.aufoild.createcouriers.content.network.DeliveryTask;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import net.createmod.catnip.data.Glob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -21,18 +22,23 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import org.openjdk.nashorn.internal.objects.Global;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -43,6 +49,10 @@ public class CourierDeliveryGoal extends Goal {
     protected final PathfinderMob mob;
     protected int lostPackageTicks = 0;
     protected int pathRecalcCooldown = 0;
+    protected int wanderCooldown = 0;
+    private static final double TICKER_LOST_DISTANCE = 32;
+    private static final double TICKER_DISTANCE = 20;
+    @Nullable protected GlobalPos nearestTicker;
 
     public CourierDeliveryGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -51,12 +61,19 @@ public class CourierDeliveryGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return getActiveEntry() != null;
+        CourierHatEntry entry = getActiveEntry();
+        if (entry == null)
+            return false;
+
+        return entry.currentTaskId != null
+                || mob.getTarget() == null
+                || !mob.getTarget().isAlive()
+                || !isNearTicker(TICKER_DISTANCE);
     }
 
     @Override
     public boolean canContinueToUse() {
-        return getActiveEntry() != null;
+        return canUse();
     }
 
     @Nullable
@@ -87,6 +104,8 @@ public class CourierDeliveryGoal extends Goal {
         if (network == null)
             return;
 
+        nearestTicker = getNearestTicker(serverLevel, network);
+
         CourierHatEntry entry = network.hats.get(hatId);
         if (entry == null)
             return;
@@ -111,10 +130,10 @@ public class CourierDeliveryGoal extends Goal {
         }
     }
 
-    protected void tickWaiting(ServerLevel level, CouriersNetwork network) {
+    @Nullable
+    protected GlobalPos getNearestTicker(ServerLevel level, CouriersNetwork network){
         GlobalPos nearestTicker = null;
         double bestDist = Double.MAX_VALUE;
-
         for (GlobalPos tickerPos : network.tickers) {
             if (!tickerPos.dimension().equals(level.dimension()))
                 continue;
@@ -125,10 +144,44 @@ public class CourierDeliveryGoal extends Goal {
             }
         }
 
-        if (nearestTicker != null && bestDist > 25.0) {
-            moveTo(Vec3.atCenterOf(nearestTicker.pos()), 1.0);
-        } else if (mob.getNavigation().isInProgress()) {
-            mob.getNavigation().stop();
+        return nearestTicker;
+    }
+
+    protected boolean isNearTicker(double radius) {
+        if (nearestTicker == null && mob.level() instanceof ServerLevel serverLevel) {
+            ItemStack head = mob.getItemBySlot(EquipmentSlot.HEAD);
+            UUID netId = CourierHatItem.getNetworkId(head);
+            if (netId != null) {
+                CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(netId);
+                if (network != null) {
+                    nearestTicker = getNearestTicker(serverLevel, network);
+                }
+            }
+        }
+        return nearestTicker != null
+                && nearestTicker.dimension().equals(mob.level().dimension())
+                && nearestTicker.pos().distSqr(mob.blockPosition()) <= radius * radius;
+    }
+
+    protected void tickWaiting(ServerLevel level, CouriersNetwork network) {
+        if (nearestTicker == null) return;
+
+        Vec3 tickerCenter = Vec3.atCenterOf(nearestTicker.pos());
+
+        if (!isNearTicker(TICKER_LOST_DISTANCE)) {
+            mob.setTarget(null);
+            wanderCooldown = 0;
+            moveTo(tickerCenter, 1.0);
+            return;
+        }
+
+        if (mob.getNavigation().isDone() && --wanderCooldown <= 0) {
+            wanderCooldown = 20 + level.random.nextInt(60);
+
+            Vec3 randomTarget = DefaultRandomPos.getPosTowards(mob, 6, 3, tickerCenter, 0);
+            if (randomTarget != null) {
+                mob.getNavigation().moveTo(randomTarget.x, randomTarget.y, randomTarget.z, 0.85);
+            }
         }
     }
 
@@ -473,9 +526,12 @@ public class CourierDeliveryGoal extends Goal {
     public static CourierDeliveryGoal createFor(PathfinderMob mob) {
         if (mob instanceof Creeper creeper) {
             return new CreeperCourierGoal(creeper);
-        } else if (mob instanceof Villager villager) {
-            return new VillagerCourierGoal(villager);
+        } else if (mob instanceof Cat cat) {
+            return new CatCourierGoal(cat);
+        } else if (mob instanceof Witch witch) {
+            return new WitchCourierGoal(witch);
         }
+
         return new CourierDeliveryGoal(mob);
     }
 }
