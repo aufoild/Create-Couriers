@@ -43,7 +43,7 @@ public class AddressRegistryBlock extends HorizontalDirectionalBlock implements 
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        return onBlockEntityUse(level, pos, be -> be.use(player));
+        return onBlockEntityUse(level, pos, be -> be.useTest(player));
     }
 
     @Override

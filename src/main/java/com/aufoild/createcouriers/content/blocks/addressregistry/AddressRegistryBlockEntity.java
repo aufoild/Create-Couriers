@@ -26,15 +26,15 @@ public class AddressRegistryBlockEntity extends SmartBlockEntity {
         super(type, pos, state);
     }
 
-    public InteractionResult use(Player player) {
+    public InteractionResult useTest(Player player) {
         if (level == null || level.isClientSide())
             return InteractionResult.SUCCESS;
 
         if (link == null || link.networkId == null)
             return InteractionResult.PASS;
 
-        if (!link.mayInteractMessage(player))
-            return InteractionResult.SUCCESS;
+//        if (!link.mayInteractMessage(player))
+//            return InteractionResult.SUCCESS;
 
         CouriersNetwork network = CreateCouriers.COURIERS.couriersNetworks.get(link.networkId);
         if (network == null)
@@ -45,15 +45,14 @@ public class AddressRegistryBlockEntity extends SmartBlockEntity {
 
         if (registered) {
             network.unregisterPlayer(playerId);
-            level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6f, 1.2f);
+            level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6f, 1.2f);
         } else {
-            boolean mayInteract = link.mayInteractMessage(player);
-            if (!mayInteract) {
+            if (!link.mayInteractMessage(player)) {
                 return InteractionResult.SUCCESS;
             }
 
             network.registerPlayer(playerId);
-            level.playSound(null, worldPosition, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6f, 1.0f);
+            level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6f, 1.0f);
         }
 
         return InteractionResult.SUCCESS;

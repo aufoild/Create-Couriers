@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -52,23 +53,18 @@ public class CourierTickerBlock extends HorizontalDirectionalBlock implements IB
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (stack.getItem() instanceof CourierLinkedBlockItem || stack.getItem() instanceof CourierHatItem)
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (stack.getItem() instanceof CourierLinkedBlockItem)
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
 
-        return onBlockEntityUseItemOn(level, pos, stbe -> {
-            if (!stbe.link.mayInteractMessage(player))
-                return ItemInteractionResult.SUCCESS;
+        if (stack.getItem() instanceof CourierHatItem)
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
 
-//            if (player instanceof ServerPlayer sp) {
-//                if (stbe.isKeeperPresent())
-//                    sp.openMenu(stbe.new CategoryMenuProvider(), stbe.getBlockPos());
-//                else
-//                    CreateCouriersLang.translate("courier_ticker.keeper_missing")
-//                            .sendStatus(player);
-//            }
+        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
 
-            return ItemInteractionResult.SUCCESS;
-        });
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+        return onBlockEntityUse(level, pos, be -> be.useTest(player));
     }
 
     public BlockEntityType<? extends CourierTickerBlockEntity> getBlockEntityType() {
