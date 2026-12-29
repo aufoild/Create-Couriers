@@ -271,7 +271,7 @@ public class CouriersNetwork {
             CourierHatEntry entry = it.next().getValue();
             Entity entity = findEntityByUuid(server, entry.wearerUuid);
             if (entity == null) {
-                if (entry.wearerTypeId == null || entry.wearerTypeId.equals("minecraft:player"))
+                if (entry.wearerTypeId.equals("minecraft:player"))
                     continue;
 
                 if (entry.currentTaskId != null) {

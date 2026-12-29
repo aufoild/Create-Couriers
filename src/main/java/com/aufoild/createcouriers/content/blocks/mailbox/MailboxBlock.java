@@ -1,6 +1,7 @@
 package com.aufoild.createcouriers.content.blocks.mailbox;
 
 import com.aufoild.createcouriers.CPBlockEntityTypes;
+import com.aufoild.createcouriers.CPShapes;
 import com.aufoild.createcouriers.content.equipment.сourierhat.CourierHatItem;
 import com.aufoild.createcouriers.content.network.CourierLinkedBlockItem;
 import com.simibubi.create.foundation.block.IBE;
@@ -12,6 +13,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -22,6 +24,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class MailboxBlock extends HorizontalDirectionalBlock implements IBE<MailboxBlockEntity>/*, ProperWaterloggedBlock*/ {
     public static final MapCodec<MailboxBlock> CODEC = simpleCodec(MailboxBlock::new);
@@ -52,6 +56,11 @@ public class MailboxBlock extends HorizontalDirectionalBlock implements IBE<Mail
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         return onBlockEntityUse(level, pos, be -> be.use(player).result());
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState pState, BlockGetter pLevel, BlockPos pPos, CollisionContext pContext) {
+        return CPShapes.MAILBOX.get(pState.getValue(FACING));
     }
 
     @Override

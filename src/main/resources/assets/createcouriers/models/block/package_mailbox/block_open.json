@@ -1,0 +1,6 @@
+{
+	"parent": "createcouriers:block/package_mailbox/block_closed",
+	"textures": {
+		"1": "create:block/package_mailbox/mailbox_open"
+	}
+}
